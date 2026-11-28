@@ -52,6 +52,8 @@
    #:site #:make-site #:site-document #:site-build-report #:site-page-map
    #:site-site-report #:site-records #:site-commit
    #:*page-assets* #:page-title #:with-page-shell #:write-page #:page-file
+   ;; Math as MathML (math.lisp)
+   #:math-write-formula
    ;; sources.html and defects.html (sources.lisp, defects.lisp)
    #:*sources-labels* #:sources-patch-path #:sources-patch-text
    #:*defects-labels* #:defects-group #:defects-group-origin #:defects-group-kind

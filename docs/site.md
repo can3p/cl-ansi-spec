@@ -355,25 +355,50 @@ ratchet is empty).  Class names say what the element is.
 
 ## Math
 
-(planned; `src/html/math.lisp`.)  MathML Core (`<math>`,
-`display="block"` for a display), no script:
+`src/html/math.lisp`; tests `tests/html/math.lisp`.  MathML Core
+(`<math>`, `display="block"` for a display), no script.  Inside a
+`<math>` the generic `render` is never called (it writes HTML spans,
+invalid there): the math helpers walk the lists themselves
+(`math-write-formula` is exported, for a caller that holds a list of math
+elements).  The rules, as implemented:
 
-- a math character by class: letters `mi` (`mathvariant="normal"` when
-  the model's character is not from the italic family), runs of digits
-  `mn`, classes `:bin`, `:rel`, `:op`, `:open`, `:close`, `:punct` `mo`;
-  a noad's nucleus that is a list, `mrow`;
-- sub/superscripts `msub`/`msup`/`msubsup`; with `:limits`,
-  `munder`/`mover`/`munderover`; a radical (`:delimiter` "√") `msqrt`;
-- a fraction `mfrac` (`linethickness="0"` for `:no-rule`, the thickness
-  converted to `px` otherwise), its delimiters stretchy `mo` around it
-  in an `mrow`; `\left`/`\right` stretchy `mo`;
-- a style change `mstyle` with `displaystyle` and `scriptlevel`; a
-  `:math-choice` renders the choice of the style in effect;
-- inlines inside a formula (`:code`, `:emphasis`, BNF notation) in
-  `mtext`;
-- a display's equation number is outside the `<math>`: the display is a
-  `div class="display-math"` holding the `<math>` and a
-  `span class="eqno"`, before it for `:number-left`.
+- A character by its class: a blank an `mspace`; a word (an `\hbox`'s
+  text, several characters) an `mtext`, its leading and trailing spaces
+  made no-break spaces (MathML trims them); classes `:bin`, `:rel`
+  (form infix), `:open` (prefix), `:close` (postfix, both with
+  `stretchy="false"`: TeX does not stretch them), `:op`, `:punct` `mo`;
+  otherwise a digit `mn`, anything else `mi`.  A run of one-digit
+  ordinary noads is one `mn`.  The model keeps no font family, so
+  `mathvariant="normal"` is never written: a single letter is the
+  browser's italic, and a roman letter of the sources cannot be told
+  from it.
+- A list that is not one element is an `mrow`; an empty group an empty
+  `mrow` (the scripts, `mfrac` and `msqrt` need their children).
+- Scripts `msub`/`msup`/`msubsup`; above and below
+  (`munder`/`mover`/`munderover`) when the noad says `:limits`, or, when
+  it says nothing, for an `:op` in a display (TeX's rule); `:no-limits`
+  keeps them beside.  Radical (`:delimiter` "√") `msqrt`; accent `mover
+  accent="true"`; `:underline` `munder accentunder="true"` with a `_`;
+  `:overline` `mover` with U+203E; `:inner` and `:vcenter` `mrow`.
+- Fraction `mfrac` (`linethickness="0"` for `:no-rule`; `:thickness`
+  converted to `px`, `em`/`ex` kept, an unreadable one the default), its
+  delimiters stretchy `mo` in an `mrow` around it; `\left`/`\right`
+  stretchy fence `mo` (the null delimiter nothing).
+- A style change `mstyle` with `displaystyle` and `scriptlevel`, holding
+  the rest of its list; `:math-choice` writes the choice of the style
+  in force, tracked in `*math-style*` (a display starts in `:display`,
+  scripts and fractions go down as in TeX).
+- An inline or a block in a formula (`:code`, `:emphasis`, `:strong`,
+  BNF notation, a table in a `\vcenter`) is an `mtext` of its text
+  (`plain-text`), with `class` and, for code, emphasis and strong, a
+  `mathvariant`; its links and markup are lost, its words are not.
+- A display is a `div class="display-math"` (a `span` inside phrasing
+  content) holding the `<math>` and, for `:equation-number`, a
+  `span class="eqno"` with a `<math>` of its own, before it for
+  `:number-left`.  `site.css` styles `.display-math` and `.eqno`
+  (step 5.6).
+- A math element met outside a formula is written in a `<math>` of its
+  own.  The ratchet of the area is empty: every kind has a renderer.
 
 ## Index and style
 
