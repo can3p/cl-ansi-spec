@@ -121,12 +121,22 @@ fragment NOTE-SITE-PROBLEM gives it."
                             (emit-element emitter :dfn '() text)
                             (emit-text emitter text))))))
 
+(defun inline-entryless-p (node)
+  "True when the :OPERATOR-REF NODE can name no entry by the model's rule
+(a keyword, a package, a lambda list or loop keyword): no target is
+expected, so none is a defect."
+  (eq (model:clref-resolve (node-field-value node :via) (node-field-value node :text)
+                           (load-time-value (make-hash-table :test 'equal) t))
+      :entryless))
+
 (define-renderer :operator-ref (node emitter)
-  (let ((text (node-field-value node :text)))
-    (inline-reference node emitter (node-field-value node :target)
-                      (list "operator-ref"
-                            (format nil "via-~(~A~)" (node-field-value node :via)))
-                      (lambda () (emit-element emitter :code '() text)))))
+  (let ((text (node-field-value node :text))
+        (classes (list "operator-ref" (format nil "via-~(~A~)" (node-field-value node :via)))))
+    (if (and (null (node-field-value node :target)) (inline-entryless-p node))
+        (with-element (emitter :span :class classes)
+          (emit-element emitter :code '() text))
+        (inline-reference node emitter (node-field-value node :target) classes
+                          (lambda () (emit-element emitter :code '() text))))))
 
 (defun inline-target-node (emitter target)
   "The node of EMITTER's page map TARGET points to, or NIL."

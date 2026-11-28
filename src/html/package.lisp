@@ -61,4 +61,6 @@
    #:*defects-labels* #:defects-group #:defects-group-origin #:defects-group-kind
    #:defects-group-items #:defects-groups #:defects-group-id
    ;; The index pages (index.lisp)
-   #:*index-texts* #:index-terms))
+   #:*index-texts* #:index-terms
+   ;; The whole site (site.lisp)
+   #:*site-data-files* #:write-site))

@@ -1,7 +1,88 @@
 ;;;; src/html/site.lisp
 ;;;;
-;;;; Stub, filled by step 5.7 (docs/plan/m5.md): WRITE-SITE: build the
-;;;; model once, write every page, defects.html last, copy the assets
-;;;; and the patches, write data/.
+;;;; The whole site (docs/site.md, "The whole site"): WRITE-SITE writes
+;;;; every page of the page map in its order (defects.html last, so that
+;;;; it lists what the other pages noted), copies the assets, records the
+;;;; files of data/ the pages link and, unless told not to, writes data/:
+;;;; the whole export, the sample export, the JSON Schema and the patch
+;;;; files.  The link records are checked by the caller (LINK-PROBLEMS).
 
 (in-package #:cl-ansi-spec/html)
+
+(defparameter *site-data-files*
+  '("data/export/manifest.json" "data/sample/manifest.json" "data/schema/model.schema.json")
+  "The files of data/ that pages link (about.html), besides the patches.")
+
+(defun site-source-file (path)
+  "The pathname of PATH under the system's src/html/ directory."
+  (asdf:system-relative-pathname "cl-ansi-spec" (format nil "src/html/~A" path)))
+
+(defun site-head-commit ()
+  "The git commit of the system's checkout, or NIL outside one.  The
+repository is named explicitly, so that no enclosing one is found; a
+checkout whose .git is a file (a worktree) or without git gives NIL."
+  (ignore-errors
+   (let ((commit (string-trim '(#\Newline #\Space)
+                              (uiop:run-program
+                               (list "git" "--git-dir"
+                                     (namestring (asdf:system-relative-pathname "cl-ansi-spec" ".git/"))
+                                     "rev-parse" "HEAD")
+                               :input nil :output :string :error-output nil))))
+     (and (plusp (length commit)) commit))))
+
+(defun site-copy (from directory path)
+  "Copy the file FROM, byte for byte, to PATH under the site's DIRECTORY."
+  (let ((to (merge-pathnames path directory)))
+    (ensure-directories-exist to)
+    (uiop:copy-file from to)))
+
+(defun site-write-pages (site directory)
+  "Write every page of SITE's page map under DIRECTORY, in the map's
+order."
+  (dolist (page (page-map-pages (site-page-map site)))
+    (let ((file (page-file page directory)))
+      (ensure-directories-exist file)
+      (with-open-file (stream file :direction :output :if-exists :supersede
+                                   :external-format :utf-8)
+        (write-page page site stream)))))
+
+(defun site-patch-names ()
+  "The file names of the patches in force, in order."
+  (mapcar #'patch:patch-name (patch:patch-set-patches (patch:current-patch-set))))
+
+(defun site-write-data (site directory)
+  "Write data/ of SITE under DIRECTORY: the whole export, the sample
+export, the JSON Schema and a verbatim copy of every patch file."
+  (let ((data (merge-pathnames "data/" directory))
+        (document (site-document site)))
+    (exports:write-whole-export document (site-build-report site)
+                                (merge-pathnames "export/" data)
+                                :commit (or (site-commit site) "unknown"))
+    (exports:write-sample-export document (merge-pathnames "sample/" data)
+                                 :commit (or (site-commit site) "unknown"))
+    (site-copy (exports:schema-pathname) directory "data/schema/model.schema.json")
+    (dolist (name (site-patch-names))
+      (site-copy (merge-pathnames name (patch:patch-directory)) directory
+                 (sources-patch-path name)))))
+
+(defun write-site (document build-report directory &key (commit (site-head-commit)) (data t))
+  "Write the site of DOCUMENT, the model's :DOCUMENT node built with the
+BUILD-REPORT, under DIRECTORY: the assets, every page (defects.html
+last) and, when DATA, data/.  The files of data/ the pages link are
+recorded whether or not DATA is true.  COMMIT is the commit shown, NIL
+when unknown.  Return the SITE, whose records the caller checks
+(LINK-PROBLEMS) and whose site report it reads."
+  (let* ((directory (uiop:ensure-directory-pathname directory))
+         (site (make-site document :build-report build-report :commit commit))
+         (records (site-records site)))
+    (dolist (path *page-assets*)
+      (site-copy (site-source-file path) directory path)
+      (record-file records path))
+    (dolist (path *site-data-files*)
+      (record-file records path))
+    (dolist (name (site-patch-names))
+      (record-file records (sources-patch-path name)))
+    (site-write-pages site directory)
+    (when data
+      (site-write-data site directory))
+    site))

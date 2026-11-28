@@ -115,6 +115,19 @@ writes, and the site report's problems."
     (is equal '("defect-1" "defect-2" "defect-3") (mapcar #'html:site-problem-fragment problems))
     (is string= "Unresolved term-ref dotted lists." (html:site-problem-message (first problems)))))
 
+(define-test inlines-entryless
+  :parent inlines
+  ;; A reference that by the model's rule names no entry (a keyword, a
+  ;; lambda list keyword) has no target and is no defect.
+  (multiple-value-bind (text problems)
+      (inlines-test-render
+       (list (inlines-node :operator-ref :text ":test" :via :any)
+             (inlines-node :operator-ref :text "\\&rest" :via :lambda-list-keyword)))
+    (is string= (format nil "<span class=\"operator-ref via-any\"><code>:test</code></span>~
+                 <span class=\"operator-ref via-lambda-list-keyword\"><code>\\&amp;rest</code></span>")
+        (remove #\Newline text))
+    (is equal '() problems)))
+
 (define-test inlines-ratchet-empty
   :parent inlines
   :description "Every kind of the inlines area has a renderer."
