@@ -549,8 +549,9 @@ its place.
 
 `.github/workflows/pages.yml` builds the site on push to `main`, on pull
 requests and by hand: SBCL from apt (as `ci.yml`), the cached `.deps/`,
-`make site`, the size and page count in the job summary, then
-`actions/upload-pages-artifact@v3` on `build/site`.  Top-level
+`make site`, the size and page count in the job summary, the HTML check
+(see [Validation](#validation)), then `actions/upload-pages-artifact@v3`
+on `build/site`.  Top-level
 `permissions: contents: read`.  The deploy job needs the build and runs
 only on push to `main` of `can3p/cl-ansi-spec`
 (`if: github.repository == 'can3p/cl-ansi-spec'`), with `pages: write`
@@ -561,5 +562,29 @@ a running deploy.  The repository's Pages source must be set to
 
 ## Validation
 
-(planned.)  The build job checks every page with the Nu HTML Checker,
-pinned by its release and SHA-256, in CI only.
+The build job of `pages.yml` checks every page of `build/site/` with the
+Nu HTML Checker (`vnu.jar`, the validator project's checker, Java), after
+`make site` and before the upload.  It is CI only: no Makefile target and
+no part of `make test`; it is the one tool here not written in Lisp.
+
+- **Pin.**  The jar comes from `https://github.com/validator/validator/releases/download/latest/vnu.jar`
+  and must have the SHA-256 `b9f00d0500e39e7550c527aa650f4486635d1e4f511b41a04c06b03b82e49dc4`
+  (build 26.11.28, commit a0cdb41), checked by `sha256sum --check` before
+  it runs.  The validator project publishes its jar only under the moving
+  `latest` tag (the dated release tags carry no `vnu.jar` asset), so the
+  hash, not the URL, is the pin: an upstream change fails the job at the
+  hash, and the fix is to take the new jar, compute its hash, and change
+  `VNU_URL`, `VNU_SHA256` and the version named in the summary step together.
+- **Checks.**  Every `*.html` under `build/site/` (`data/` holds no HTML),
+  with `--errors-only --format gnu`: errors only, no warnings.  Its messages
+  go to the job log (the first 200 lines); the error count goes to the job
+  summary with the page count.
+- **Fails the job.**  Any error line, or a non-zero exit of the checker,
+  fails the build job, so the deploy job never runs and nothing is
+  uploaded.  This is the "malformed page" invariant of the decisions
+  above, checked by an external parser.  A broken link still fails
+  `make site` itself, and a model defect is still only listed on
+  `defects.html`.
+- **Not checked here.**  The checker's warnings, the stylesheet and the
+  script (not HTML).  Pages are checked where `upload-pages-artifact`
+  uploads them, `build/site/`.
