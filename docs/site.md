@@ -252,11 +252,45 @@ level-1 sections and entries.
 
 ## Blocks
 
-(planned; `src/html/blocks.lisp`, `src/html/tables.lisp`,
-`src/html/bnf.lisp`.)  Paragraphs, code blocks (lines exact, `<pre><code>`),
-item lists, tables and figures (caption, number, fragment), BNF rules and
-the notation of syntax.  Hidden notes (`:editor-note`, `:reviewer-note`,
-`:hidden t`) are rendered in a closed `<details>`, never dropped.
+`src/html/blocks.lisp`, `tables.lisp`, `bnf.lisp`.  One renderer per
+kind of the three areas; markup by meaning, no inline style.
+
+- **Paragraph** `p`.  **Code block** `<pre class="code-block"><code>`:
+  the lines exactly as the model holds them, joined by one newline, a
+  blank line kept, nothing added after the last (the emitter writes no
+  line break inside a `pre`).
+- **Item list** `<ul class="item-list">`; an item is `<li class="item">`
+  with its label in `span.item-label` (absent when the item has none)
+  and its blocks in `div.item-body`.  A `ul` admits only `li`, so what
+  stands between items (anchors, notes) goes into an `li.list-anchor` of
+  its own.  The bullet or letter is the label's, not a list marker.
+- **Notes** (`:editor-note`, `:reviewer-note`), never dropped.  As a
+  block a `details.note.<kind>`, its `summary` the note kind's name,
+  closed when the node is `:hidden`, open when it is not.  Inside a
+  paragraph, where a `details` may not stand, a `span.note.<kind>` with
+  a `span.note-label`, marked `data-hidden="true"` when hidden so that
+  the stylesheet may fold it.  The two names ("Editor's note",
+  "Reviewer's note") are `*block-note-labels*`.
+- **Table** `table.table`: the first row, when the model says it is
+  the row of column headings, in a `thead` of `th scope="col"`, the rest
+  in a `tbody` of `td`; a cell spanning columns has `colspan`; an empty
+  cell is an empty element, so the columns line up.
+- **Figure** `figure.figure` with the fragment and `data-src`
+  `placed-attributes` gives, its content, then a `figcaption` holding
+  `span.figure-number` ("Figure 4-7.", the word being
+  `*table-figure-label*`) and the caption.
+- **BNF rule** `div.bnf-rule`: `span.bnf-name`, ` ::= `, then
+  `span.bnf-definition`; a break is a `br`.  The notation inlines each
+  write the glyphs the model leaves to the renderer, inside a
+  `span.bnf.<kind>` (`bnf-optional` `[ ]`, `bnf-zero-or-more` a
+  trailing `*`, `bnf-parenthesized` `( )`, `bnf-bracketed` `[ ]` in a
+  `code`, `bnf-one-or-more` and `bnf-repeat-previous` a `sup` `+`,
+  `bnf-required` a `sup` `1`, `bnf-indirection` a down arrow and the
+  name as `span.param`, `bnf-caret` `^`, `angle-name` angle brackets).
+  A **group** and an **interleave** write none: their braces and double
+  brackets are math nodes in their content (the model's own spans show
+  \curly and \interleave set them so), so they render with the math
+  renderer (5.5).
 
 ## Inlines
 
