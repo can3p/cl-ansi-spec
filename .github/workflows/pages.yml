@@ -1,0 +1,79 @@
+name: Pages
+
+# The site of docs/site.md ("Deploy"). The build job runs on every push to
+# main, on pull requests and by hand; it is the same job everywhere, so a
+# pull request shows the site it would publish. Only a push to main of this
+# repository deploys. `make site` exits 0 unless a link is broken: defects in
+# the model are rendered on the site (defects.html), never a failure here.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only by default; the deploy job alone asks for more.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # The runner image is pinned, as in ci.yml; the apt SBCL package is not.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install SBCL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq sbcl && sbcl --version
+
+      - name: Cache pinned dependencies
+        uses: actions/cache@v4
+        with:
+          path: .deps
+          key: deps-${{ hashFiles('tools/deps.sexp') }}
+
+      # `make deps` (a prerequisite of `make site`) fills .deps/ from the
+      # cache when it is warm, and fetches the pinned checkouts otherwise.
+      - name: Build the site
+        run: make site
+
+      # Size and page count go to the job summary, so a growing site shows
+      # up in review without reading the log.
+      - name: Report the site's size
+        run: |
+          {
+            echo "### Site"
+            echo
+            echo "- Size: $(du -sh build/site | cut -f1)"
+            echo "- Pages: $(find build/site -name '*.html' | wc -l)"
+            echo "- Checked out: $(git rev-parse HEAD)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/site
+
+  deploy:
+    # Only the default branch of this repository publishes; forks and
+    # other branches build and stop above.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'can3p/cl-ansi-spec'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # One deployment at a time; a newer build waits for the running one and
+    # is never cancelled half-way through a publish.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

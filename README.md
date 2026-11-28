@@ -9,3 +9,6 @@ and subsequent processing.
 The second task is to write an example renderer that would produce
 a nice looking html website with the spec and publish it on github
 pages for this repository.
+
+The site is published at https://can3p.github.io/cl-ansi-spec/ by
+`.github/workflows/pages.yml`, on every push to `main`.
