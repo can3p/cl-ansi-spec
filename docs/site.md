@@ -547,10 +547,17 @@ its place.
 
 ## Deploy
 
-(planned.)  `.github/workflows/pages.yml` (planned) builds the site on
-push to `main`, on pull requests and by hand, reports its size and
-uploads it; it deploys only on push to `main` of this repository, to
-GitHub Pages (the repository's Pages source set to "GitHub Actions").
+`.github/workflows/pages.yml` builds the site on push to `main`, on pull
+requests and by hand: SBCL from apt (as `ci.yml`), the cached `.deps/`,
+`make site`, the size and page count in the job summary, then
+`actions/upload-pages-artifact@v3` on `build/site`.  Top-level
+`permissions: contents: read`.  The deploy job needs the build and runs
+only on push to `main` of `can3p/cl-ansi-spec`
+(`if: github.repository == 'can3p/cl-ansi-spec'`), with `pages: write`
+and `id-token: write`, environment `github-pages` and
+`actions/deploy-pages@v4`; its `concurrency` group `pages` never cancels
+a running deploy.  The repository's Pages source must be set to
+"GitHub Actions", a setting its owner makes.
 
 ## Validation
 
