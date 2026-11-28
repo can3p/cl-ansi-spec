@@ -5,6 +5,8 @@ name: Pages
 # pull request shows the site it would publish. Only a push to main of this
 # repository deploys. `make site` exits 0 unless a link is broken: defects in
 # the model are rendered on the site (defects.html), never a failure here.
+# The Nu HTML Checker fails the build job on an error in any page, so a
+# malformed page is never uploaded (docs/site.md, "Validation").
 
 on:
   push:
@@ -49,6 +51,49 @@ jobs:
             echo "- Pages: $(find build/site -name '*.html' | wc -l)"
             echo "- Checked out: $(git rev-parse HEAD)"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # The Nu HTML Checker (docs/site.md, "Validation"), the one check not
+      # written in Lisp. It comes from the npm package `vnu-jar` at an exact
+      # version (npm versions are immutable); the tarball's SHA-256 pins it,
+      # and only the jar inside is extracted. Version 26.11.14 (7a9e046).
+      - name: Fetch the Nu HTML Checker
+        env:
+          VNU_TARBALL: https://registry.npmjs.org/vnu-jar/-/vnu-jar-26.11.14.tgz
+          VNU_TARBALL_SHA256: 115cf1f0bd281c931a350b7642ff2614884d35bd2f3e2ce25a6763fea9083b00
+        run: |
+          dir="$RUNNER_TEMP/vnu"
+          mkdir -p "$dir"
+          curl --fail --silent --show-error --location --retry 4 \
+            --output "$dir/vnu-jar.tgz" "$VNU_TARBALL"
+          echo "$VNU_TARBALL_SHA256  $dir/vnu-jar.tgz" | sha256sum --check -
+          tar -xzf "$dir/vnu-jar.tgz" -C "$dir" package/build/dist/vnu.jar
+          mv "$dir/package/build/dist/vnu.jar" "$dir/vnu.jar"
+
+      # Every page of the site is checked; a page with an error fails the
+      # job, before anything is uploaded. Only the error lines count
+      # (--errors-only); the checker's own messages go to stderr. The
+      # summary holds the count either way, so a failure is read there.
+      - name: Check the pages' HTML
+        run: |
+          status=0
+          java -jar "$RUNNER_TEMP/vnu/vnu.jar" --errors-only --skip-non-html --format gnu build/site \
+            > "$RUNNER_TEMP/vnu/errors.txt" 2> "$RUNNER_TEMP/vnu/stderr.txt" || status=$?
+          errors=$(wc -l < "$RUNNER_TEMP/vnu/errors.txt")
+          {
+            echo "### HTML check"
+            echo
+            echo "- Checker: Nu HTML Checker 26.11.14 (7a9e046), npm vnu-jar"
+            echo "- Pages checked: $(find build/site -name '*.html' | wc -l)"
+            echo "- Errors: $errors (checker exit status $status)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$errors" -gt 0 ]; then
+            head -n 200 "$RUNNER_TEMP/vnu/errors.txt"
+          fi
+          if [ "$status" -ne 0 ]; then
+            echo "The checker exited with status $status:"
+            cat "$RUNNER_TEMP/vnu/stderr.txt"
+          fi
+          [ "$errors" -eq 0 ] && [ "$status" -eq 0 ]
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@v3
