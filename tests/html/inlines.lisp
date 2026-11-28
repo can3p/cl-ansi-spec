@@ -10,10 +10,9 @@
   :parent html
   :description "The renderers of the inlines area.")
 
-(defun inlines-test-render (items &key (page-path "chapters/_43hap_4Fne.html") (kind :chapter))
+(defun inlines-test-render (items &key (page-path "chapters/_43hap_4Fne.html"))
   "What rendering ITEMS on the page at PAGE-PATH of the test document
 writes, and the site report's problems."
-  (declare (ignore kind))
   (let* ((document (pages-test-document))
          (map (html:build-page-map document))
          (report (html:make-site-report))
