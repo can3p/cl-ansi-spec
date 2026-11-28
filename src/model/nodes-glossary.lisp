@@ -27,7 +27,8 @@
 compatibility with earlier usage.")
   (:mathematics "\\Mathematics: the sense of mathematics.")
   (:idiomatic "\\Idiomatic: an idiomatic sense.")
-  (:computers "\\Computers: the sense of computing in general."))
+  (:computers "\\Computers: the sense of computing in general.  No sense
+of the spec says so; kept, as the vocabulary's."))
 
 (define-node glossary-group
     (:area :glossary
@@ -146,7 +147,8 @@ figure (\\thenextfigure), in order."
 inline where the glossary's introduction shows the notation in a
 paragraph (concept-glossary.tex:105-106)."
   (content :inlines :required t
-   :doc "The example's text."
+   :doc "The example's text, as set between the quotes, which the node
+says; text with any inlines (a term, code) the sources set in it."
    :example ("This is an example of an example.")))
 
 (define-enum stress (:area :glossary)

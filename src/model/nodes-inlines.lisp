@@ -49,7 +49,8 @@ the text defines the term."
 absent when none does."
    :example 1)
   (target (:target :glossary)
-   :doc "The glossary entry of the term; absent while unresolved."
+   :doc "The glossary entry of the term; null in the JSON export (nil in the
+model) while unresolved, which the build reports."
    :example (:glossary "dotted list")))
 
 (define-node operator-ref (:area :inlines :categories (:inline)
@@ -62,7 +63,8 @@ absent when none does."
    :doc "The macro the reference was written with."
    :example :function)
   (target (:target :entry)
-   :doc "The dictionary entry of the name; absent while unresolved."
+   :doc "The dictionary entry of the name; null in the JSON export (nil in the
+model) while unresolved, which the build reports."
    :example (:entry "endp")))
 
 (define-node section-ref (:area :inlines :categories (:inline)
@@ -72,7 +74,8 @@ absent when none does."
    :doc "The label referred to, as written after \\secref."
    :example "OrdinaryLambdaLists")
   (target (:target :section :chapter)
-   :doc "The section or chapter of the label; absent while unresolved."
+   :doc "The section or chapter of the label; null in the JSON export (nil in the
+model) while unresolved, which the build reports."
    :example (:section "OrdinaryLambdaLists")))
 
 (define-node figure-ref (:area :inlines :categories (:inline)
@@ -82,7 +85,8 @@ absent when none does."
    :doc "The label referred to, as written after \\figref."
    :example "FigConses")
   (target (:target :figure)
-   :doc "The figure of the label; absent while unresolved."
+   :doc "The figure of the label; null in the JSON export (nil in the
+model) while unresolved, which the build reports."
    :example (:figure "14-1")))
 
 (define-node this-section (:area :inlines :categories (:inline)
@@ -90,7 +94,8 @@ absent when none does."
   "The words `this section': \\thissection, \\Thissection, a reference to
 the section they are in."
   (target (:target :section)
-   :doc "The section the words are in; absent while unresolved."
+   :doc "The section the words are in; null in the JSON export (nil in the
+model) while unresolved, which the build reports."
    :example (:section "Conses")))
 
 (define-node next-figure (:area :inlines :categories (:inline)
@@ -98,7 +103,8 @@ the section they are in."
   "The words `Figure N-M' for the figure that follows: \\thenextfigure,
 \\Thenextfigure."
   (target (:target :figure)
-   :doc "The next figure; absent while unresolved."
+   :doc "The next figure; null in the JSON export (nil in the
+model) while unresolved, which the build reports."
    :example (:figure "14-1")))
 
 ;;; Names and fonts by meaning
@@ -106,20 +112,28 @@ the section they are in."
 (define-node param (:area :inlines :categories (:inline)
                        :example (:param :name "list"))
   "A parameter of the operator described: \\param."
-  (name :string :required t :doc "The parameter's name."
+  (name :string :required t
+   :doc "The parameter's name as written, in the case and spelling of
+the source (\"list\", \"item1\", \"numeric-token\"): a name, not text to
+set."
    :example "list"))
 
 (define-node metavariable (:area :inlines :categories (:inline)
                        :example (:metavariable :name "var"))
   "A metavariable, in double angle brackets: \\metavar, \\metaparam."
-  (name :string :required t :doc "The metavariable's name."
+  (name :string :required t
+   :doc "The metavariable's name, a word or a whole phrase as written
+(\"var\", \"parameter-name\", \"standard number\"), without the double angle
+brackets, which the node says."
    :example "var"))
 
 (define-node format-directive (:area :inlines :categories (:inline)
                        :example (:format-directive :name "A"))
   "A format directive: \\formatOp, \\formatdirective."
   (name :string :required t
-   :doc "The directive after its tilde, e.g. \"A\"."
+   :doc "The directive after its tilde, as written: a letter (\"A\"), with
+its modifiers (\":@T\") or an ellipsis form (\"<...~:>\", \"/.../\"); the
+tilde is not in it."
    :example "A"))
 
 (define-node lambda-list-keyword (:area :inlines :categories (:inline)
@@ -134,7 +148,9 @@ relatives."
                        :example (:code :content ("(endp nil)")))
   "Code within text: \\f, \\ff, and text in the typewriter font outside
 vocabulary entries."
-  (content :inlines :required t :doc "The code's text."
+  (content :inlines :required t
+   :doc "The code's text, spaces kept, with the inlines the sources set
+inside it (a parameter, a BNF group, a reference); never empty."
    :example ("(endp nil)")))
 
 (define-node emphasis (:area :inlines :categories (:inline)
@@ -176,7 +192,9 @@ example: \\OV.")
 (define-node input (:area :inlines :categories (:inline)
                        :example (:input :content ("(read)")))
   "User input in an example: \\IN."
-  (content :inlines :required t :doc "The input."
+  (content :inlines :required t
+   :doc "What the user types in an example, as text with any inlines the
+sources set in it."
    :example ("(read)")))
 
 ;;; Citations, index entries, issues
@@ -185,7 +203,9 @@ example: \\OV.")
                        :example (:citation :content ("CLtL")))
   "The title of a work the standard cites: \\CLtL, \\CLtLTwo and the
 other citation macros of setup-terms.tex."
-  (content :inlines :required t :doc "The title as set."
+  (content :inlines :required t
+   :doc "The title as set: text, with emphasis where the sources set it
+in italic."
    :example ("CLtL")))
 
 (define-enum index-kind (:area :inlines)
@@ -194,9 +214,12 @@ other citation macros of setup-terms.tex."
   (:keyref "\\idxkeyref: a lambda list keyword, without its ampersand.")
   (:code "\\idxcode: code.")
   (:keyword "\\idxkwd: a keyword.")
-  (:text "\\idxtext: a phrase.")
-  (:term "\\idxterm: a glossary term.")
-  (:example "\\idxexample: an example.")
+  (:text "\\idxtext: a phrase.  No entry of the spec has it; kept, as the
+vocabulary's.")
+  (:term "\\idxterm: a glossary term.  No entry of the spec has it; kept, as
+the vocabulary's.")
+  (:example "\\idxexample: an example.  No entry of the spec has it; kept, as
+the vocabulary's.")
   (:package "\\idxpackref: a package."))
 
 (define-node index-entry (:area :inlines :categories (:inline :block)

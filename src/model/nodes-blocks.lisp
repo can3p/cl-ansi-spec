@@ -36,7 +36,8 @@ displayed math, notes and the anchors that fall between blocks.")
   "A line of a code block."
   (content :inlines
    :doc "The line's text, its spaces kept, and its inlines (terms,
-example notation); absent for a blank line."
+example notation, math); absent for a blank line, which is kept as a line
+so that the block's layout is."
    :example ("   (declare (special x))")))
 
 (define-node item-list (:area :blocks :categories (:block)
@@ -60,11 +61,13 @@ entries) and notes that stand before or between them, outside any item."
 follows it up to the next item of its level or above, or the list's
 end.  Items of a lower level after it form an item list in its content."
   (label :inlines
-   :doc "The item's label, the macro's argument (a bullet, a number, a
-term); absent when empty."
-   :example ("•"))
+   :doc "The item's label, the macro's argument: a bullet (a math node), a
+letter or number (\"a.\", \"11.\"), or a phrase with its inlines (a
+list of operators, a term); absent when the argument is empty."
+   :example ("a."))
   (content (:node :block) :repeated t
-   :doc "The item's blocks."
+   :doc "The item's blocks; absent for an item with nothing after its
+label."
    :example ((:paragraph :content ("bindings of dynamic variables.")))))
 
 (define-node editor-note (:area :blocks :categories (:block :inline)

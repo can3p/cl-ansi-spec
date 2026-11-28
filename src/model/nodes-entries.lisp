@@ -67,7 +67,8 @@ variable nor type (\\ftype{Symbol}).")
 one or more defined names of one kind."
   (id :string :required t
    :doc "The entry's id: its first name, or <name>/<entry-kind> when two
-entries share a first name (docs/exports.md, \"Ids\")."
+entries share a first name (docs/exports.md, \"Ids\"): the system class
+`function` is \"function/system-class\", as a function is \"function\"."
    :example "endp")
   (names :string :required t :repeated t
    :doc "The names the entry describes, the comma-separated list of
@@ -79,10 +80,13 @@ entries share a first name (docs/exports.md, \"Ids\")."
   (content (:node :block) :repeated t
    :doc "What stands in the entry before its first part, between its
 heading and its first \\label: index entries, issue anchors (an issue
-the whole entry belongs to) and notes."
+the whole entry belongs to) and notes.  Optional, as a node built from part of
+an entry may have none; the entry's own index entries are always in it."
    :example ((:index-entry :index-kind :ref :text "endp")))
   (parts (:node :part) :repeated t
-   :doc "The entry's parts, one per \\label, in order."
+   :doc "The entry's parts, one per \\label, in order.  Optional, as
+a node built from part of an entry may have none; every entry of the
+sources has at least one."
    :example ((:part :title "Syntax" :content ((:operator-signature
                                                :operator :function :names ("endp")
                                                :lambda-list ("list")
@@ -108,7 +112,9 @@ source (\".\", \"!\" or \"?\"), how sure the authors are that the part
 is empty; absent otherwise."
    :example ".")
   (content (:node :block) :repeated t
-   :doc "The part's blocks; absent when NONE is true."
+   :doc "The part's blocks.  A part that says None may still have some:
+what the source sets between its \\None and the next label, as a rule
+the anchors of an issue that ends there, rarely a paragraph."
    :example ((:operator-signature :operator :function :names ("endp")
               :lambda-list ("list") :values ("generalized-boolean")))))
 
@@ -125,11 +131,15 @@ reader half of \\DefunMultiAccessorWithValues."
    :example :function)
   (names :string :required t :repeated t
    :doc "The operator's name, or the names of the \\entry lines of a
--Multi form, which share the lambda list and values."
+-Multi form, which share the lambda list and values: (\"rplaca\" \"rplacd\")
+for the one signature of the entry on both."
    :example ("endp"))
   (lambda-list :inlines
    :doc "The lambda list as written, with its parameters and lambda list
-keywords; absent when empty."
+keywords.  Optional, as a node built from
+part of a source may have none; every signature of the sources has one, an
+operator without parameters saying so with \\noargs, an :angle-name node
+(\"no arguments\")."
    :example ("list"))
   (values :inlines
    :doc "The values as written after the arrow; absent for a form
@@ -150,7 +160,8 @@ half of \\DefunMultiAccessorWithValues."
 -Multi form."
    :example ("nth"))
   (lambda-list :inlines
-   :doc "The accessor's lambda list as written; absent when empty."
+   :doc "The accessor's lambda list as written.  Optional, present in every one of the
+sources, as for an :operator-signature."
    :example ("n list"))
   (new-value :inlines :required t
    :doc "The new value as written."
@@ -182,6 +193,6 @@ them."
    :example "cons")
   (syntax :inlines
    :doc "The lines of the compound form after the name, with their BNF
-notation; absent when there are none."
+notation.  Optional; every \\Deftype of the sources has some."
    :example ((:bnf-bracketed
               :content ("car-typespec " (:bnf-optional :content ("cdr-typespec")))))))

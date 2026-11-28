@@ -48,7 +48,8 @@ one of the front matter begun by \\beginSimpleChapter or
   (id :string :required t
    :example "ChapFifteen"
    :doc "The chapter's id: the reference name of \\beginchapter (its third
-argument, e.g. ChapOne), or a simple chapter's title.")
+argument, e.g. ChapOne), or a simple chapter's title (\"Credits\",
+\"Contents\", \"Figures\", \"Index\").")
   (aliases :string :repeated t
    :example ("Syntax")
    :doc "The other labels that name the chapter, which a reference may
@@ -62,11 +63,13 @@ use: the short name, the second argument of \\DefineChapter
    :example ("Arrays")
    :doc "The chapter's title, \\beginchapter's second argument or the
 simple chapter's one.")
-  (children (:node :section :dictionary-entry :block) :repeated t
+  (children (:node :section :block) :repeated t
    :example ((:section :id "ArrayConcepts" :number "15.1" :level 1
                :title ("Array Concepts")))
    :doc "What the chapter holds, in order: the blocks before its first
-section, then its sections."))
+section, then its sections.  A dictionary entry is never a direct child
+(it is in a dictionary section).  Optional, as a node built from part of
+a source may be empty; every chapter of the sources holds something."))
 
 (define-node section (:area :structure
                       :example (:section :id "ArrayElements" :number "15.1.1" :level 2
@@ -107,5 +110,8 @@ children are dictionary entries.")
   (children (:node :section :dictionary-entry :glossary-group :block) :repeated t
    :example ((:section :id "ArrayElements/1" :number "15.1.1.1" :level 3
                :title ("Array Indices")))
-   :doc "What the section holds, in order: blocks, dictionary entries,
-glossary groups and its subsections."))
+   :doc "What the section holds, in order: blocks (paragraphs, code,
+signatures and BNF rules set outside an entry, math, tables, figures and
+notes), dictionary entries, glossary groups and its subsections.
+Optional, as a node built from part of a source may be empty; every
+section of the sources holds something."))

@@ -760,8 +760,10 @@ its opening and closing forms (`\lbrac` … `\rbrac`) report the same
   an interleaving that begins with no argument right inside one that has
   no content yet is the same one, not a nested node.
 - `:bnf-break` (`\CR`) and `:bnf-repeat-previous` (`\prevplus`) are leaf
-  nodes, as are `:bnf-caret` (`\hat`; what it draws is dropped),
-  `:angle-name` (`\ang`, `name`) and `:bnf-indirection` (`\down`, `name`).
+  nodes, as are `:bnf-caret` (`\hat`; what it draws is dropped)
+  and `:bnf-indirection` (`\down`, `name`).  `:angle-name` (`\ang`) holds
+  its `content`: what the macro drew between the brackets, which are
+  dropped (`\noargs`: `no `, then a reference to the term "arguments").
   `\down` sets its arrow, then its name with `\param`: that parameter,
   which the node already names, is dropped, and text in the arrow's
   extent (a template's, which its begin waited for) goes before the
@@ -836,8 +838,11 @@ short name, a section's earlier label); the target holds the node's id.
 Two nodes that one label names are ambiguous.  The whole spec's only
 unresolved references (3) are to a figure whose `\DefineFigure` is
 commented out in the source (concept-syntax.tex:386), pinned in
-`tests/model/resolve-sections.lisp`.  `:this-section` and `:next-figure`
-are not resolved here.
+`tests/model/resolve-sections.lisp`.  `:this-section` names the innermost
+section the words are in, `:next-figure` the first figure after the words in
+the same chapter; each with none is an `:unresolved-reference` (the whole
+spec has none).  A reference that stays unresolved is
+`null` in the export, never silently: the build report lists it.
 
 #### Operators
 

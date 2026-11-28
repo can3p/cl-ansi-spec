@@ -34,11 +34,11 @@ one of the front matter begun by \beginSimpleChapter or
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `id` | string | yes | The chapter's id: the reference name of \beginchapter (its third argument, e.g. ChapOne), or a simple chapter's title. |
+| `id` | string | yes | The chapter's id: the reference name of \beginchapter (its third argument, e.g. ChapOne), or a simple chapter's title ("Credits", "Contents", "Figures", "Index"). |
 | `aliases` | list of string | no | The other labels that name the chapter, which a reference may use: the short name, the second argument of \DefineChapter (\DefineChapter{ChapTwo}{Syntax}). |
 | `number` | string | no | The chapter's number as \beginchapter's first argument gives it ("1" … "26", "A"); absent for a simple chapter. |
 | `title` | inline list | yes | The chapter's title, \beginchapter's second argument or the simple chapter's one. |
-| `children` | list of node of kind or category `:section`, `:dictionary-entry`, `:block` | no | What the chapter holds, in order: the blocks before its first section, then its sections. |
+| `children` | list of node of kind or category `:section`, `:block` | no | What the chapter holds, in order: the blocks before its first section, then its sections. A dictionary entry is never a direct child (it is in a dictionary section). Optional, as a node built from part of a source may be empty; every chapter of the sources holds something. |
 
 Example:
 
@@ -63,7 +63,7 @@ to the next section of its level or above, or the chapter's end.
 | `level` | integer | yes | The level, 1 for a section of the chapter, 2 for a subsection, and so on to 5. |
 | `dictionary` | boolean | no | True for a dictionary section, begun by \includeDictionary: its children are dictionary entries. |
 | `title` | inline list | yes | The section's title, the argument of the macro that began it. |
-| `children` | list of node of kind or category `:section`, `:dictionary-entry`, `:glossary-group`, `:block` | no | What the section holds, in order: blocks, dictionary entries, glossary groups and its subsections. |
+| `children` | list of node of kind or category `:section`, `:dictionary-entry`, `:glossary-group`, `:block` | no | What the section holds, in order: blocks (paragraphs, code, signatures and BNF rules set outside an entry, math, tables, figures and notes), dictionary entries, glossary groups and its subsections. Optional, as a node built from part of a source may be empty; every section of the sources holds something. |
 
 Example:
 
@@ -97,11 +97,11 @@ one or more defined names of one kind.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `id` | string | yes | The entry's id: its first name, or <name>/<entry-kind> when two entries share a first name (docs/exports.md, "Ids"). |
+| `id` | string | yes | The entry's id: its first name, or <name>/<entry-kind> when two entries share a first name (docs/exports.md, "Ids"): the system class `function` is "function/system-class", as a function is "function". |
 | `names` | list of string | yes | The names the entry describes, the comma-separated list of \begincom's first argument, in order. |
 | `entry-kind` | enumeration `entry-kind` | yes | What the names are, from the entry's \ftype. |
-| `content` | list of node of kind or category `:block` | no | What stands in the entry before its first part, between its heading and its first \label: index entries, issue anchors (an issue the whole entry belongs to) and notes. |
-| `parts` | list of node of kind or category `:part` | no | The entry's parts, one per \label, in order. |
+| `content` | list of node of kind or category `:block` | no | What stands in the entry before its first part, between its heading and its first \label: index entries, issue anchors (an issue the whole entry belongs to) and notes. Optional, as a node built from part of an entry may have none; the entry's own index entries are always in it. |
+| `parts` | list of node of kind or category `:part` | no | The entry's parts, one per \label, in order. Optional, as a node built from part of an entry may have none; every entry of the sources has at least one. |
 
 Example:
 
@@ -125,7 +125,7 @@ the entry's end.
 | `title` | string | yes | The heading, the text of the \label before its colon. |
 | `none` | boolean | no | True when the part says only "None." (\None after the \label). |
 | `confidence` | string | no | For a part that says None: the punctuation after it in the source (".", "!" or "?"), how sure the authors are that the part is empty; absent otherwise. |
-| `content` | list of node of kind or category `:block` | no | The part's blocks; absent when NONE is true. |
+| `content` | list of node of kind or category `:block` | no | The part's blocks. A part that says None may still have some: what the source sets between its \None and the next label, as a rule the anchors of an issue that ends there, rarely a paragraph. |
 
 Example:
 
@@ -145,8 +145,8 @@ Categories: `:block`.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `operator` | enumeration `operator` | yes | The kind of operator, by the macro. |
-| `names` | list of string | yes | The operator's name, or the names of the \entry lines of a -Multi form, which share the lambda list and values. |
-| `lambda-list` | inline list | no | The lambda list as written, with its parameters and lambda list keywords; absent when empty. |
+| `names` | list of string | yes | The operator's name, or the names of the \entry lines of a -Multi form, which share the lambda list and values: ("rplaca" "rplacd") for the one signature of the entry on both. |
+| `lambda-list` | inline list | no | The lambda list as written, with its parameters and lambda list keywords. Optional, as a node built from part of a source may have none; every signature of the sources has one, an operator without parameters saying so with \noargs, an :angle-name node ("no arguments"). |
 | `values` | inline list | no | The values as written after the arrow; absent for a form without values (\Defun, \Defmeth) and when NO-RETURN is true. |
 | `no-return` | boolean | no | True for a NoReturn form: the operator never returns normally. |
 
@@ -167,7 +167,7 @@ Categories: `:block`.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `names` | list of string | yes | The accessor's name, or the names of the \entry lines of a -Multi form. |
-| `lambda-list` | inline list | no | The accessor's lambda list as written; absent when empty. |
+| `lambda-list` | inline list | no | The accessor's lambda list as written. Optional, present in every one of the sources, as for an :operator-signature. |
 | `new-value` | inline list | yes | The new value as written. |
 
 Example:
@@ -206,7 +206,7 @@ Categories: `:block`.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `name` | string | yes | The type specifier's symbol. |
-| `syntax` | inline list | no | The lines of the compound form after the name, with their BNF notation; absent when there are none. |
+| `syntax` | inline list | no | The lines of the compound form after the name, with their BNF notation. Optional; every \Deftype of the sources has some. |
 
 Example:
 
@@ -313,7 +313,7 @@ A line of a code block.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `content` | inline list | no | The line's text, its spaces kept, and its inlines (terms, example notation); absent for a blank line. |
+| `content` | inline list | no | The line's text, its spaces kept, and its inlines (terms, example notation, math); absent for a blank line, which is kept as a line so that the block's layout is. |
 
 Example:
 
@@ -350,8 +350,8 @@ end.  Items of a lower level after it form an item list in its content.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `label` | inline list | no | The item's label, the macro's argument (a bullet, a number, a term); absent when empty. |
-| `content` | list of node of kind or category `:block` | no | The item's blocks. |
+| `label` | inline list | no | The item's label, the macro's argument: a bullet (a math node), a letter or number ("a.", "11."), or a phrase with its inlines (a list of operators, a term); absent when the argument is empty. |
+| `content` | list of node of kind or category `:block` | no | The item's blocks; absent for an item with nothing after its label. |
 
 Example:
 
@@ -434,12 +434,13 @@ Example:
 
 ### Node kind `:row`
 
-A row of a table.
+A row of a table: its cells in order, left to right, and whether it
+is the row of column headings.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `header` | boolean | no | True for the first row of a table when every cell that has content holds nothing but bold text: the row of column headings (\tablefigtwo, \tabletwo). |
-| `cells` | list of node of kind or category `:cell` | yes | The row's cells, in order; the columns that only draw a rule (\vrule in their template) have none. |
+| `cells` | list of node of kind or category `:cell` | yes | The row's cells, in order; the columns that only draw a rule (\vrule in their template) have none. A cell that holds nothing is still a cell (so that the columns line up), without content. |
 
 Example:
 
@@ -451,12 +452,13 @@ Example:
 
 ### Node kind `:cell`
 
-A cell of a row.
+A cell of a row: one entry of the table, as set in one column (or in
+several, when it spans them).
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `content` | inline list | no | The cell's text and inlines, without the spaces around them; absent for an empty cell. |
-| `columns` | integer | no | The number of columns the cell spans when \span joined more than one; absent for one. |
+| `content` | inline list | no | The cell's text and inlines (references, code, math, …), without the spaces around them; absent for an empty cell, which pads a row. |
+| `columns` | integer | no | The number of columns the cell covers when \span joined it with the next ones (the cell then stands for them all); absent for a cell of one column. The next cells of the row are not repeated. |
 
 Example:
 
@@ -474,9 +476,9 @@ Categories: `:block`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `id` | string | yes | The label of the \DefineFigure that names the figure, or <chapter-id>/fig-<n> for a figure that none names (n the second part of its number). |
+| `id` | string | yes | The label of the \DefineFigure that names the figure, or <chapter-id>/fig-<n> for a figure that none names (n the second part of its number): "ChapTwenty/fig-1" is the figure 20-1. |
 | `number` | string | yes | The figure's number, its chapter's and its own joined by a hyphen ("14-1"), from the caption, checked against the :write of its \DefineFigure when there is one. |
-| `caption` | inline list | no | The caption's text after the number; absent when the figure has none. |
+| `caption` | inline list | no | The caption's text after the number. Optional; every figure of the sources has a \caption. |
 | `content` | list of node of kind or category `:block` | yes | What the figure shows: a table, or other blocks. |
 
 Example:
@@ -510,7 +512,7 @@ Categories: `:inline`.
 | `text` | string | yes | The term as written, inflected ("dotted lists"). |
 | `defining` | boolean | no | True for \newterm and \newtermidx: the use defines the term. |
 | `sense` | integer | no | The glossary sense meant, from the \meaning that follows; absent when none does. |
-| `target` | reference (target `:glossary`) | no | The glossary entry of the term; absent while unresolved. |
+| `target` | reference (target `:glossary`) | no | The glossary entry of the term; null in the JSON export (nil in the model) while unresolved, which the build reports. |
 
 Example:
 
@@ -528,7 +530,7 @@ Categories: `:inline`.
 |---|---|---|---|
 | `text` | string | yes | The name as the reference sets it. |
 | `via` | enumeration `reference-kind` | yes | The macro the reference was written with. |
-| `target` | reference (target `:entry`) | no | The dictionary entry of the name; absent while unresolved. |
+| `target` | reference (target `:entry`) | no | The dictionary entry of the name; null in the JSON export (nil in the model) while unresolved, which the build reports. |
 
 Example:
 
@@ -545,7 +547,7 @@ Categories: `:inline`.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `label` | string | yes | The label referred to, as written after \secref. |
-| `target` | reference (target `:section`, `:chapter`) | no | The section or chapter of the label; absent while unresolved. |
+| `target` | reference (target `:section`, `:chapter`) | no | The section or chapter of the label; null in the JSON export (nil in the model) while unresolved, which the build reports. |
 
 Example:
 
@@ -563,7 +565,7 @@ Categories: `:inline`.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `label` | string | yes | The label referred to, as written after \figref. |
-| `target` | reference (target `:figure`) | no | The figure of the label; absent while unresolved. |
+| `target` | reference (target `:figure`) | no | The figure of the label; null in the JSON export (nil in the model) while unresolved, which the build reports. |
 
 Example:
 
@@ -580,7 +582,7 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `target` | reference (target `:section`) | no | The section the words are in; absent while unresolved. |
+| `target` | reference (target `:section`) | no | The section the words are in; null in the JSON export (nil in the model) while unresolved, which the build reports. |
 
 Example:
 
@@ -597,7 +599,7 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `target` | reference (target `:figure`) | no | The next figure; absent while unresolved. |
+| `target` | reference (target `:figure`) | no | The next figure; null in the JSON export (nil in the model) while unresolved, which the build reports. |
 
 Example:
 
@@ -613,7 +615,7 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `name` | string | yes | The parameter's name. |
+| `name` | string | yes | The parameter's name as written, in the case and spelling of the source ("list", "item1", "numeric-token"): a name, not text to set. |
 
 Example:
 
@@ -629,7 +631,7 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `name` | string | yes | The metavariable's name. |
+| `name` | string | yes | The metavariable's name, a word or a whole phrase as written ("var", "parameter-name", "standard number"), without the double angle brackets, which the node says. |
 
 Example:
 
@@ -645,7 +647,7 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `name` | string | yes | The directive after its tilde, e.g. "A". |
+| `name` | string | yes | The directive after its tilde, as written: a letter ("A"), with its modifiers (":@T") or an ellipsis form ("<...~:>", "/.../"); the tilde is not in it. |
 
 Example:
 
@@ -679,7 +681,7 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `content` | inline list | yes | The code's text. |
+| `content` | inline list | yes | The code's text, spaces kept, with the inlines the sources set inside it (a parameter, a BNF group, a reference); never empty. |
 
 Example:
 
@@ -799,7 +801,7 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `content` | inline list | yes | The input. |
+| `content` | inline list | yes | What the user types in an example, as text with any inlines the sources set in it. |
 
 Example:
 
@@ -816,7 +818,7 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `content` | inline list | yes | The title as set. |
+| `content` | inline list | yes | The title as set: text, with emphasis where the sources set it in italic. |
 
 Example:
 
@@ -906,9 +908,12 @@ What an index entry indexes, by its macro.
 - `:keyref` - \idxkeyref: a lambda list keyword, without its ampersand.
 - `:code` - \idxcode: code.
 - `:keyword` - \idxkwd: a keyword.
-- `:text` - \idxtext: a phrase.
-- `:term` - \idxterm: a glossary term.
-- `:example` - \idxexample: an example.
+- `:text` - \idxtext: a phrase.  No entry of the spec has it; kept, as the
+vocabulary's.
+- `:term` - \idxterm: a glossary term.  No entry of the spec has it; kept, as
+the vocabulary's.
+- `:example` - \idxexample: an example.  No entry of the spec has it; kept, as
+the vocabulary's.
 - `:package` - \idxpackref: a package.
 
 ### Category `:inline`
@@ -1008,7 +1013,7 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `content` | inline list | yes | The example's text. |
+| `content` | inline list | yes | The example's text, as set between the quotes, which the node says; text with any inlines (a term, code) the sources set in it. |
 
 Example:
 
@@ -1056,7 +1061,8 @@ Where a glossary sense comes from or is used, by its macro.
 compatibility with earlier usage.
 - `:mathematics` - \Mathematics: the sense of mathematics.
 - `:idiomatic` - \Idiomatic: an idiomatic sense.
-- `:computers` - \Computers: the sense of computing in general.
+- `:computers` - \Computers: the sense of computing in general.  No sense
+of the spec says so; kept, as the vocabulary's.
 
 ### Enumeration `stress`
 
@@ -1224,7 +1230,9 @@ Example:
 ### Node kind `:bnf-interleave`
 
 Alternatives in any order, each at most once: \interleave, or
-\begininterleave … \endinterleave.
+\begininterleave … \endinterleave, as in `(x \interleave{\one{A} | \one{B} | C} y)`
+(concept-definitions.tex:169).  The content of the built node also holds,
+as :math nodes, the double bracket the macro draws around the alternatives.
 
 Categories: `:inline`.
 
@@ -1236,8 +1244,8 @@ Example:
 
 ```lisp
 (:bnf-interleave :content
- ((:bnf-required :content ("A")) " " (:bnf-required :content ("B"))
-  " B"))
+ ((:bnf-required :content ("A")) " | " (:bnf-required :content ("B"))
+  " | C"))
 ```
 
 ### Node kind `:bnf-required`
@@ -1295,12 +1303,12 @@ Categories: `:inline`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `name` | string | yes | The name, e.g. "Newline". |
+| `content` | inline list | yes | The name, without the brackets: text, or inlines when the name has markup (\noargs: `no ', then a reference to the term "arguments"). |
 
 Example:
 
 ```lisp
-(:angle-name :name "Newline")
+(:angle-name :content ("Newline"))
 ```
 
 ## Math
@@ -1316,17 +1324,17 @@ Categories: `:inline`, `:block`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `display` | boolean | no | True for a displayed formula, false for an inline one. |
+| `display` | boolean | no | True for a displayed formula; absent (not false) for an inline one. |
 | `content` | list of node of kind or category `:math-element`, `:inline`, `:block` | no | The formula's list, in order; absent for an empty formula. |
-| `equation-number` | list of node of kind or category `:math-element`, `:inline`, `:block` | no | A display's equation number, set by \eqno or \leqno; absent when it has none. |
-| `number-left` | boolean | no | True when the equation number was set by \leqno (at the left), false for \eqno; absent with no number. |
+| `equation-number` | list of node of kind or category `:math-element`, `:inline`, `:block` | no | A display's equation number, set by \eqno or \leqno; absent when it has none. No formula of the spec has one; kept, as it is TeX's. |
+| `number-left` | boolean | no | True when the equation number was set by \leqno (at the left); absent for \eqno and with no number. No formula of the spec has one. |
 
 Example:
 
 ```lisp
-(:math :display common-lisp:t :content
- ((:math-fraction :numerator ((:math-char :text "π")) :denominator
-   ((:math-char :text "2")))))
+(:math :content
+ ((:math-noad :class :ord :nucleus ((:math-char :text "x"))
+   :superscript ((:math-char :text "2")))))
 ```
 
 ### Node kind `:math-noad`
@@ -1342,15 +1350,15 @@ Categories: `:math-element`.
 | `class` | enumeration `math-class` | yes | The noad's class. |
 | `limits` | enumeration `math-limits` | no | \limits or \nolimits after an operator; absent when the source says neither (TeX then decides by the style). |
 | `delimiter` | string | no | A radical's sign or an accent's character, as Unicode; absent for the other classes. |
-| `nucleus` | list of node of kind or category `:math-element`, `:inline`, `:block` | no | The nucleus: one character, or a subformula; absent for {}. |
+| `nucleus` | list of node of kind or category `:math-element`, `:inline`, `:block` | no | The nucleus: one character, or a subformula; absent for {}. Any inline may stand in it, the sources setting words in a formula with the font wrappers: code (`\ff`), emphasis, strong, a parameter, a BNF group or an interleaving. |
 | `superscript` | list of node of kind or category `:math-element`, `:inline`, `:block` | no | The superscript (^); absent when none. |
 | `subscript` | list of node of kind or category `:math-element`, `:inline`, `:block` | no | The subscript (_, which the sources reach through \sub); absent when none. |
 
 Example:
 
 ```lisp
-(:math-noad :class :op :limits :no-limits :nucleus
- ((:math-char :text "l") (:math-char :text "o") (:math-char :text "g")))
+(:math-noad :class :ord :nucleus ((:math-char :text "x")) :subscript
+ ((:math-char :text "i")) :superscript ((:math-char :text "2")))
 ```
 
 ### Node kind `:math-char`
@@ -1382,10 +1390,10 @@ Categories: `:math-element`.
 |---|---|---|---|
 | `numerator` | list of node of kind or category `:math-element`, `:inline`, `:block` | no | The numerator; absent when empty. |
 | `denominator` | list of node of kind or category `:math-element`, `:inline`, `:block` | no | The denominator; absent when empty. |
-| `no-rule` | boolean | no | True when no bar separates the two: \atop, or a thickness of zero. |
-| `thickness` | string | no | The bar's thickness as written, for \above; absent for the font's default (\over, \atop). |
-| `left-delimiter` | string | no | The delimiter on the left of a withdelims form, as Unicode; absent for the other forms. |
-| `right-delimiter` | string | no | The delimiter on the right of a withdelims form, as Unicode; absent for the other forms. |
+| `no-rule` | boolean | no | True when no bar separates the two: \atop, or a thickness of zero; absent otherwise. No fraction of the spec has it; kept, as it is TeX's. |
+| `thickness` | string | no | The bar's thickness as written, for \above; absent for the font's default (\over, \atop). No fraction of the spec has one. |
+| `left-delimiter` | string | no | The delimiter on the left of a withdelims form, as Unicode; absent for the other forms. No fraction of the spec has one. |
+| `right-delimiter` | string | no | The delimiter on the right of a withdelims form, as Unicode; absent for the other forms. No fraction of the spec has one. |
 
 Example:
 
@@ -1403,19 +1411,20 @@ Categories: `:math-element`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `right` | boolean | no | True for \right, false for \left. |
+| `right` | boolean | no | True for \right; absent (not false) for \left. |
 | `text` | string | no | The delimiter, as Unicode; absent for the null delimiter (the period: \left. or \right.). |
 
 Example:
 
 ```lisp
-(:math-delimiter :right common-lisp:nil :text "{")
+(:math-delimiter :text "{")
 ```
 
 ### Node kind `:math-style-change`
 
 A change of style within a formula: \displaystyle, \textstyle,
-\scriptstyle, \scriptscriptstyle.
+\scriptstyle, \scriptscriptstyle.  No formula of the spec changes its
+style; the kind is kept, as it is TeX's.
 
 Categories: `:math-element`.
 
@@ -1433,7 +1442,8 @@ Example:
 
 \mathchoice: four subformulas, of which TeX sets the one for the
 style in force; all four are kept, since which one shows is a matter of
-typesetting.
+typesetting.  No formula of the spec uses it; the kind is kept, as it is
+TeX's.
 
 Categories: `:math-element`.
 
@@ -1468,22 +1478,27 @@ relatives.
 - `:punct` - Punctuation: a comma, a semicolon.
 - `:inner` - A delimited subformula (\left … \right), or \ldots.
 - `:underline` - An underlined subformula (\underline).
-- `:overline` - An overlined subformula (\overline).
-- `:vcenter` - A box centred on the axis (\vcenter).
+- `:overline` - An overlined subformula (\overline).  No noad of the spec
+has this class; kept, as it is TeX's.
+- `:vcenter` - A box centred on the axis (\vcenter).  No noad of the spec has
+this class; kept, as it is TeX's.
 - `:radical` - A radical (\radical, \sqrt), its sign the noad's delimiter.
 - `:accent` - An accented nucleus (\mathaccent, \hat), its accent the noad's
-delimiter.
+delimiter.  No noad of the spec has this class; kept, as it is TeX's.
 
 ### Enumeration `math-limits`
 
 Where an operator's scripts go, when the source said.
 
-- `:limits` - \limits: the scripts go above and below.
+- `:limits` - \limits: the scripts go above and below.  No operator of the
+spec says so; kept, as it is TeX's.
 - `:no-limits` - \nolimits: the scripts go beside the operator.
 
 ### Enumeration `math-style`
 
-A style of math, as TeX names it.
+A style of math, as TeX names it.  Nothing of the spec changes the style
+(no :math-style-change node is built from its sources); kept for the
+nodes' sake, which the vocabulary may produce.
 
 - `:display` - Display style (\displaystyle).
 - `:text` - Text style (\textstyle).
