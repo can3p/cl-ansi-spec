@@ -243,12 +243,51 @@ its `:title`, section and figure numbers as the model holds them.
 
 ## Structure and entries
 
-(planned; `src/html/structure.lisp`, `src/html/entries.lisp`.)
-Headings with their numbers, the chapter and section contents tables,
-the entry page (names, entry kind by its label, parts in order, "None."
-parts), the signatures as their syntax lines, previous and next links
-between sibling pages; the page kinds of the document, chapters,
-level-1 sections and entries.
+`src/html/structure.lisp`, `src/html/entries.lisp`.  Both areas have
+every renderer (their ratchets are empty).
+
+- **Headings.**  A heading shows the node's number (a `span
+  class="number"`; none for a simple chapter) and its title (`span
+  class="title"`); the page's own node is the `h1`, a section below it
+  one level down per `:level` (`h2` … `h5`).  No word is added ("Chapter"
+  is not in the sources' headings, only the number).
+- **Contents.**  The document page (`index.html`) holds the cover blocks
+  and the contents table: an `ol class="contents"` of the front matter
+  and chapters, each with its level-1 sections.  A chapter page renders
+  the blocks before its first section and lists its level-1 sections (their
+  pages); a level-1 section page renders the section whole, every
+  subsection inline as a `section class="section level-N"` with its
+  fragment, after a contents table of its subsections linking to
+  those fragments.  A dictionary section lists its entries as links (an
+  entry has its page) with the label of the entry kind, never inline.
+- **Previous and next.**  A chapter, a level-1 section and an entry link
+  (`nav class="siblings"`, `rel="prev"` / `rel="next"`, an arrow and the
+  sibling page's title) to the siblings before and after it: chapters
+  (front matter first), a chapter's level-1 sections, a dictionary
+  section's entries.
+- **Entries.**  `article class="entry"`: the `h1` holds each name (`span
+  class="name"`, joined by commas), then the entry kind by its label
+  (`p class="entry-kind"`), the content before the first part, and the
+  parts in order: `section class="part"`, the title as `h2`, "None."
+  (`p class="none"`) for a part the sources leave empty, then its
+  content (a part that says None may still have some).
+- **Signatures** read as the sources set them (`\Defun` and its kin,
+  `setup-document.tex`): one `div class="syntax-line"` per name, so a
+  multi-name signature is one line each, sharing lambda list and values.
+  An operator: the name, its lambda list (`span class="lambda-list"`), an
+  arrow `→` (`\EV`) and its values (`span class="values"`); `:no-return`
+  adds the bar of `\NoReturn` (`span class="no-return"`,
+  `aria-hidden`) and `data-no-return` on the signature.  The operator kind
+  is `data-operator`; the sources set a generic function or method
+  like a function, so no kind changes the markup.  The `\Defun…Newline`
+  variants (values on a line of their own) are not told apart by the
+  model and read on one line.  A setf form: `(setf (name lambda-list)
+  new-value)`.  A variable: its name (`class="constant"` for a
+  constant, as the sources set both alike).  A type: `(name syntax)`,
+  its syntax inlines (their line breaks `:bnf-break`) as rendered by 5.2.
+  `\DefunMultiAccessorWithValues` gives an operator and a setf
+  signature, two adjacent blocks; the rule between the two columns is
+  not kept.
 
 ## Blocks
 

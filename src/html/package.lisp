@@ -52,6 +52,8 @@
    #:site #:make-site #:site-document #:site-build-report #:site-page-map
    #:site-site-report #:site-records #:site-commit
    #:*page-assets* #:page-title #:with-page-shell #:write-page #:page-file
+   ;; Structure and entries (structure.lisp, entries.lisp)
+   #:*entry-arrow* #:*entry-no-return-mark*
    ;; Math as MathML (math.lisp)
    #:math-write-formula
    ;; sources.html and defects.html (sources.lisp, defects.lisp)
