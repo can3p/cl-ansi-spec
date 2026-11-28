@@ -45,6 +45,16 @@ second a dictionary section of two entries) and a level-2 one."
                                             :entry-kind :macro)))))
              (n :chapter :id "two" :number "2" :title '("Second"))))))
 
+(defun structure-test-own-link-problems (site)
+  "The hrefs of SITE's link problems that point at the chapters, sections
+and entries: the glossary and index pages belong to other steps and may
+not exist yet, so links into them are not checked here."
+  (remove-if-not (lambda (href)
+                   (some (lambda (part) (search part href))
+                         '("chapters/" "sections/" "entries/" "#sec-")))
+                 (mapcar (function html:link-problem-href)
+                         (html:link-problems (html:site-records site)))))
+
 (defun structure-test-write-all (site)
   "Write every page of SITE, so that every href has its page."
   (dolist (page (html:page-map-pages (html:site-page-map site)))
@@ -62,7 +72,7 @@ second a dictionary section of two entries) and a level-2 one."
     (true (search "<a href=\"sections/a.html\"><span class=\"number\">1.1</span>" text)
           "its sections are listed under it")
     (structure-test-write-all site)
-    (is equal (quote ()) (mapcar (function html:link-problem-href) (html:link-problems (html:site-records site))))))
+    (is equal (quote ()) (structure-test-own-link-problems site))))
 
 (define-test structure-chapter-page
   :parent structure
@@ -99,16 +109,16 @@ second a dictionary section of two entries) and a level-2 one."
     (true (search "<a href=\"../entries/e2.html\">e2, e3</a> <span class=\"entry-kind\">Macro</span>" beta))
     (true (search "<a rel=\"prev\" href=\"a.html\">← 1.1 Alpha</a>" beta))
     (structure-test-write-all site)
-    (is equal (quote ()) (mapcar (function html:link-problem-href) (html:link-problems (html:site-records site))))))
+    (is equal (quote ()) (structure-test-own-link-problems site))))
 
 (define-test structure-no-unrendered
   :parent structure
-  :description "Only the paragraphs, which step 5.2 renders, are written as unrendered."
+  :description "No node of the test document is written as unrendered."
   (let ((site (structure-test-site)))
     (dolist (page (html:page-map-pages (html:site-page-map site)))
       (when (member (html:page-kind page) '(:document :chapter :section :dictionary-entry))
         (structure-test-page-text site (html:page-path page))))
-    (is equal '((:unrendered . :paragraph) (:unrendered . :paragraph))
+    (is equal '()
         (mapcar (lambda (problem)
                   (cons (html:site-problem-kind problem)
                         (model:node-kind (html:site-problem-node problem))))
