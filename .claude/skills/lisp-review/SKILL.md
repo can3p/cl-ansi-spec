@@ -49,6 +49,11 @@ description: Pre-commit quality gate for this repository — run the build/test 
 
 - **Reproducibility**: tools must ignore user/system ASDF config (source
   registry *and* output translations); deps pinned by commit in `tools/deps.sexp`.
+  A tool fetched in CI is pinned to an immutable artifact (an exact
+  release or package version) and its SHA-256: a hash over a moving URL
+  (a `latest` tag) breaks `main` at the next upstream rebuild.  Check
+  what the tool reads: pointed at a directory, a checker reads every file
+  in it, not only the kind it checks.
 - **Subprocesses**: never let `git` (or similar) discover an enclosing repo —
   pass `--git-dir`/`--work-tree` explicitly; set `GIT_TERMINAL_PROMPT=0`, `:input nil`.
 - **Idempotency**: tools must recover from interrupted runs and work offline
