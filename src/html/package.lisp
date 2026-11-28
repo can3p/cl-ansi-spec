@@ -54,5 +54,11 @@
    #:*page-assets* #:page-title #:with-page-shell #:write-page #:page-file
    ;; Structure and entries (structure.lisp, entries.lisp)
    #:*entry-arrow* #:*entry-no-return-mark*
+   ;; Math as MathML (math.lisp)
+   #:math-write-formula
+   ;; sources.html and defects.html (sources.lisp, defects.lisp)
+   #:*sources-labels* #:sources-patch-path #:sources-patch-text
+   #:*defects-labels* #:defects-group #:defects-group-origin #:defects-group-kind
+   #:defects-group-items #:defects-groups #:defects-group-id
    ;; The index pages (index.lisp)
    #:*index-texts* #:index-terms))
