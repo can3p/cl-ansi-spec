@@ -155,5 +155,7 @@ session.
   cloned from GitHub (the cloud agent's network reaches GitHub only, so
   e.g. Alexandria/FiveAM from common-lisp.net are not usable).
 * SBCL comes from apt (`apt-get install sbcl`) both locally and in CI.
-  Its heap is 1 GB: a test that builds every job calls `forget-job-runs`
-  first, or the cached fixture runs and the 28 jobs exhaust it.
+  The `Makefile` gives it a 2 GB heap (`--dynamic-space-size 2048`; the
+  apt default of 1 GB ran out in the suite).  A test that builds every
+  job still calls `forget-job-runs` first and drops the model when done,
+  or the cached fixture runs and the 28 jobs exhaust even that.
