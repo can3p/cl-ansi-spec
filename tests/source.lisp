@@ -12,7 +12,8 @@
 
 (defparameter *source-trees*
   '(("spec/tex/" . "spec/SHA256SUMS")
-    ("vendor/plain/" . "vendor/SHA256SUMS"))
+    ("vendor/plain/" . "vendor/SHA256SUMS")
+    ("vendor/fonts/" . "vendor/fonts.SHA256SUMS"))
   "The pristine source trees, each with its manifest of SHA-256 sums.")
 
 (defun tree-directory (tree)
@@ -58,8 +59,9 @@
 
 (define-test sources-are-ascii
   :parent source
-  :description "The pristine sources are pure ASCII with LF line endings."
-  (dolist (pathname (loop for tree in *source-trees*
+  :description "The pristine text sources (not the fonts) are pure ASCII with LF line endings."
+  (dolist (pathname (loop for tree in (remove "vendor/fonts/" *source-trees*
+                                              :key #'car :test #'string=)
                           append (spec-files :type :wild
                                              :directory (tree-directory tree))))
     (let ((text (read-spec-file pathname))

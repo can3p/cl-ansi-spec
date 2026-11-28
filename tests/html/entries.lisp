@@ -83,7 +83,7 @@ not exist yet, so links into them are not checked here."
   :parent entries
   (let ((text (entries-test-render
                (pages-test-node :part :title "Side Effects" :none t :confidence "."))))
-    (is string= "<section class=\"part\"><h2>Side Effects</h2><p class=\"none\">None.</p></section>"
+    (is string= "<section class=\"part part-side-effects\"><h2>Side Effects</h2><p class=\"none\">None.</p></section>"
         text))
   ;; A part that says None keeps its content.
   (true (search ">x<"
@@ -98,9 +98,13 @@ not exist yet, so links into them are not checked here."
                  (html:write-page (html:page-at (html:site-page-map site) "entries/car.html")
                                   site stream))))
     (true (search "<article class=\"entry\" data-src=\"test.tex:1\">" text))
-    (true (search "<h1><span class=\"name\">car</span>, <span class=\"name\">cdr</span></h1>" text))
-    (true (search "<p class=\"entry-kind\">Accessor</p>" text))
-    (true (search "<section class=\"part\">" text))
+    (true (search "<h1><span class=\"name\">car</span><span class=\"name-separator\">, </span><span class=\"name\">cdr</span></h1>" text))
+    (true (search "<p class=\"entry-kind kind-accessor\"><span class=\"kind-badge\">Accessor</span></p>" text))
+    (true (search "<section class=\"part part-" text))
+    ;; The rail links the parts, each section has the fragment it links.
+    (true (search "<aside class=\"rail\"" text))
+    (true (search "<a href=\"#part-" text))
+    (true (search " id=\"part-" text))
     ;; The only entry of its section: no sibling links.
     (false (search "rel=\"prev\"" text))
     (entries-test-write-all site)
@@ -115,7 +119,7 @@ its syntax line and no unrendered node but the inlines other steps render."
          (text (entries-test-render entry)))
     (true entry)
     (true (search "<span class=\"name\">endp</span>" text))
-    (true (search "<p class=\"entry-kind\">Function</p>" text))
+    (true (search "<p class=\"entry-kind kind-function\"><span class=\"kind-badge\">Function</span></p>" text))
     (true (search "<h2>Syntax</h2>" text))
     (true (search "<div class=\"signature operator-signature\"" text))
     (true (search "<h2>Description</h2>" text))

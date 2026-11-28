@@ -46,6 +46,13 @@ order."
                                    :external-format :utf-8)
         (write-page page site stream)))))
 
+(defun site-copy-fonts (directory)
+  "Copy every file of the vendored fonts, their licences with them, to
+assets/fonts/ under the site's DIRECTORY."
+  (dolist (file (uiop:directory-files
+                 (asdf:system-relative-pathname "cl-ansi-spec" *site-font-directory*)))
+    (site-copy file directory (format nil "assets/fonts/~A" (file-namestring file)))))
+
 (defun site-patch-names ()
   "The file names of the patches in force, in order."
   (mapcar #'patch:patch-name (patch:patch-set-patches (patch:current-patch-set))))
@@ -78,6 +85,7 @@ when unknown.  Return the SITE, whose records the caller checks
     (dolist (path *page-assets*)
       (site-copy (site-source-file path) directory path)
       (record-file records path))
+    (site-copy-fonts directory)
     (dolist (path *site-data-files*)
       (record-file records path))
     (dolist (name (site-patch-names))
