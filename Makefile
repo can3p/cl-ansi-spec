@@ -1,7 +1,9 @@
 # Thin wrapper around the Lisp tools in tools/.  All logic lives in Lisp.
 
 SBCL ?= sbcl
-LISP := $(SBCL) --noinform --non-interactive --no-sysinit --no-userinit
+# A 2 GB heap: the suite builds the whole model several times and keeps
+# the cached fixture runs; SBCL's default (1 GB from apt) is at its limit.
+LISP := $(SBCL) --dynamic-space-size 2048 --noinform --non-interactive --no-sysinit --no-userinit
 
 .PHONY: all deps test snapshots generate export sample patched tokens vocab expand events model clean distclean
 
