@@ -39,9 +39,10 @@ TAG of classes \"bnf\" and CLASS."
   (bnf-render-suffixed node emitter "bnf-zero-or-more" "*"))
 
 (define-renderer :bnf-one-or-more (node emitter)
+  ;; The plus is in the content, the superscript the sources' macro sets
+  ;; as math, so none is written here.
   (with-element (emitter :span :class '("bnf" "bnf-one-or-more"))
-    (render-field node :content emitter)
-    (emit-element emitter :sup nil "+")))
+    (render-field node :content emitter)))
 
 (define-renderer :bnf-repeat-previous (node emitter)
   (emit-element emitter :sup '(:class ("bnf" "bnf-repeat-previous")) "+"))

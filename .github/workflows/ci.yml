@@ -34,6 +34,7 @@ jobs:
         run: |
           (cd spec/tex && sha256sum --quiet -c ../SHA256SUMS)
           (cd vendor/plain && sha256sum --quiet -c ../SHA256SUMS)
+          (cd vendor/fonts && sha256sum --quiet -c ../fonts.SHA256SUMS)
 
       - name: Build and test
         run: make test

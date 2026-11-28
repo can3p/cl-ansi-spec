@@ -77,15 +77,22 @@ it when the sources do (\\OV, \\NV)."
   ;; An empty anchor the index pages link to; its id is the node's fragment.
   (emit-element emitter :a (list* :class "index-anchor" (placed-attributes node emitter))))
 
-(defun inline-issue-marker (node emitter class glyph)
-  (emit-element emitter :span
-                (list :class (list "issue-marker" class)
-                      :data-issue (node-field-value node :name)
-                      :title (node-field-value node :name))
-                glyph))
+(defun inline-issue-marker (node emitter class title-key text)
+  "Write the mark of an issue: a span of CLASS carrying the issue's name
+as data-issue and, as its title, the words of TITLE-KEY about it; its
+text is TEXT, or the label \"issue\" and the name when TEXT is NIL."
+  (let ((name (node-field-value node :name)))
+    (emit-element emitter :span
+                  (list :class (list "issue-marker" class)
+                        :data-issue name
+                        :title (format nil (navigation-label title-key) name))
+                  (or text (format nil "~A ~A" (navigation-label :issue) name)))))
 
-(define-renderer :issue-start (node emitter) (inline-issue-marker node emitter "issue-start" "◂"))
-(define-renderer :issue-end (node emitter) (inline-issue-marker node emitter "issue-end" "▸"))
+(define-renderer :issue-start (node emitter)
+  (inline-issue-marker node emitter "issue-start" :issue-starts nil))
+
+(define-renderer :issue-end (node emitter)
+  (inline-issue-marker node emitter "issue-end" :issue-ends "▸"))
 
 ;;; References
 

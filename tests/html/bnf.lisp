@@ -29,7 +29,7 @@ to the renderer; a group writes none, its braces are in its content."
     (is string= (format nil "<div class=\"bnf-rule\"><span class=\"bnf-name\">r</span> ::= ~
                              <span class=\"bnf-definition\"><span class=\"bnf bnf-optional\">[a]</span><br>~
                              <span class=\"bnf bnf-zero-or-more\"><span class=\"bnf bnf-group\">g</span>*</span>~
-                             <span class=\"bnf bnf-one-or-more\">b<sup>+</sup></span>~
+                             <span class=\"bnf bnf-one-or-more\">b</span>~
                              <sup class=\"bnf bnf-repeat-previous\">+</sup>~
                              <span class=\"bnf bnf-parenthesized\">(p)</span>~
                              <span class=\"bnf bnf-indirection\">~A<span class=\"param\">q</span></span>~

@@ -45,13 +45,14 @@
    #:unrendered-kinds #:render #:render-field #:render-unrendered
    #:placed-attributes #:plain-text
    ;; Labels and fixed texts (texts.lisp)
-   #:*site-title* #:*navigation-labels* #:navigation-label #:*entry-kind-labels*
+   #:*site-title* #:*site-name* #:*home-text* #:*home-counts* #:home-text #:*navigation-labels* #:navigation-label #:*entry-kind-labels*
    #:entry-kind-label #:*project-repository* #:*provenance* #:provenance-fact
    #:*about-text*
    ;; The site and the page shell (page.lisp)
    #:site #:make-site #:site-document #:site-build-report #:site-page-map
    #:site-site-report #:site-records #:site-commit
-   #:*page-assets* #:page-title #:with-page-shell #:write-page #:page-file
+   #:*page-assets* #:*page-blocking-scripts* #:*page-navigation* #:*page-layouts*
+   #:page-layout #:with-doc-layout #:page-title #:with-page-shell #:write-page #:page-file
    ;; Structure and entries (structure.lisp, entries.lisp)
    #:*entry-arrow* #:*entry-no-return-mark*
    ;; Math as MathML (math.lisp)

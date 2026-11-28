@@ -215,23 +215,53 @@ makes what one build shares: the document, the build report, the
 commit, the page map, the site report (`site-site-report`) and the link
 records (`site-records`).  `(write-page page site stream)` writes a page
 through the shell (`with-page-shell`): the head (charset, viewport,
-`<title>` from `page-title`, the stylesheet and the script of
-`*page-assets*`, `assets/site.css` and `assets/filter.js`, both from
-`src/html/assets/`), the header (the site's title and the navigation:
-Contents, Glossary, Index, Sources, Defects, the current page marked
-`aria-current`), `main` with the page kind's content, and the footer
-(the draft's revision, the build's commit linked to this repository,
-About).  `(page-file page directory)` is the page's pathname under the
-site's directory.  The page kind `:about` is defined here; its text is
-`*about-text*`.
+`<title>` from `page-title`, then the stylesheet and the scripts of
+`*page-assets*`, all from `src/html/assets/`: `site.css`; `theme.js`,
+loaded without `defer` so that a stored theme shows at first paint, as
+`*page-blocking-scripts*` says; `filter.js`; `sidebar.js`), a skip link,
+the header (`header.site-header`: the logo mark and `*site-name*` as
+`a.site-title`; `nav.site-nav` from `*page-navigation*`; the search link
+`a.search-open` to the index page, for a later script to intercept, with
+its `kbd` hint; the theme button `button.theme-toggle`, `hidden` until
+`theme.js` runs), `main` with the page kind's content, and the footer
+(`footer.site-footer`: links to defects, sources, about and the
+repository, the draft's revision and the build's commit linked to this
+repository).  `*page-navigation*` is the list of header entries, each
+(label-key page-kind . member-kinds): the link is `aria-current="page"` on the page
+of that kind and `aria-current="true"` on a member kind's pages; a new
+section of the site is one more entry and one label in
+`*navigation-labels*`; a page that does not exist must not be listed
+(the link check fails the build).  `(page-file page directory)` is the
+page's pathname under the site's directory.  The page kind `:about` is
+defined here; its text is `*about-text*`.
+
+**Layouts.**  The body has the classes `page-<kind>` and
+`layout-<home|doc|text>`, from `*page-layouts*` (`page-layout`; a kind
+not listed is `:text`, one column of 48rem).  A kind in the `:doc`
+layout writes its content with `(with-doc-layout (emitter :sidebar form
+:rail form) body)`: `div.layout` holding `aside.sidebar`,
+`div.layout-main` (the page) and `aside.rail` (empty, so hidden, when
+its form writes nothing).  On wide screens the sidebar and the rail are
+sticky columns; under 68rem the rail is hidden, under 52rem the
+sidebar goes below the page.  Chapters, level-1 sections and entries
+use `structure-sidebar` (the chapter's contents link, its sections, and
+under each dictionary section's heading its entries, the page's own
+marked `aria-current="page"`), `structure-breadcrumbs` and
+`structure-sibling-links`.  The theme is a `data-theme` attribute of the
+root element, set by `theme.js` (stored in `localStorage`, every access
+guarded); the stylesheet follows `prefers-color-scheme` when the
+attribute is absent.
 
 ## Labels and texts
 
 `src/html/texts.lisp` holds every word of the site that is not the
-model's: `*site-title*`; the navigation and footer labels
-(`navigation-label`: Contents, Glossary, Index, Sources, Defects, About,
-"Other" for the index page of the rest, "None." for a part the sources
-leave empty); the label of each entry kind, the `\ftype` text the
+model's: `*site-title*` and `*site-name*` (beside the logo); the navigation, shell and
+footer labels (`navigation-label`: Standard, Contents, Glossary, Index,
+Sources, Defects, About, the search link's words, the landmarks' names,
+Previous and Next, the issue marks' titles, "Other" for the index page
+of the rest, "None." for a part the sources leave empty); the words of
+the home page (`home-text`: headline, lede, the two buttons, the
+headings; `*home-counts*`, the node kinds its card counts); the label of each entry kind, the `\ftype` text the
 sources give it (`entry-kind-label`, "Standard Generic Function";
 `tests/html/page.lisp` checks each is a `\ftype` of `spec/tex/`); the
 facts of `spec/PROVENANCE.md` that `sources.html` states
@@ -251,8 +281,14 @@ every renderer (their ratchets are empty).
   class="title"`); the page's own node is the `h1`, a section below it
   one level down per `:level` (`h2` … `h5`).  No word is added ("Chapter"
   is not in the sources' headings, only the number).
-- **Contents.**  The document page (`index.html`) holds the cover blocks
-  and the contents table: an `ol class="contents"` of the front matter
+- **The home page.**  The document page (`index.html`, layout `home`):
+  `header.hero` (the revision and commit as a badge, the headline, the
+  lede, the buttons "Read the standard" to the chapter grid and "Use the
+  data" to the export's manifest, and `div.hero-card` counting the
+  sections, dictionary entries, glossary entries and index entries of the
+  model), the grid of numbered chapters (`ol.chapter-grid`, from the
+  model), the contents table and the cover blocks.
+- **Contents.**  The contents table is an `ol class="contents"` of the front matter
   and chapters, each with its level-1 sections.  A chapter page renders
   the blocks before its first section and lists its level-1 sections (their
   pages); a level-1 section page renders the section whole, every
@@ -264,16 +300,26 @@ every renderer (their ratchets are empty).
   its section) is likewise a link to that page (`ul class="page-list"`,
   named by the page's title), never rendered twice.
 - **Previous and next.**  A chapter, a level-1 section and an entry link
-  (`nav class="siblings"`, `rel="prev"` / `rel="next"`, an arrow and the
-  sibling page's title) to the siblings before and after it: chapters
+  (`nav class="siblings"`: two cards `a rel="prev"` / `a rel="next"`, each a
+  `span.sibling-direction` (arrow, "Previous" / "Next") and a
+  `span.sibling-title`, the sibling page's title) to the siblings before and after it: chapters
   (front matter first), a chapter's level-1 sections, a dictionary
   section's entries.
-- **Entries.**  `article class="entry"`: the `h1` holds each name (`span
-  class="name"`, joined by commas), then the entry kind by its label
-  (`p class="entry-kind"`), the content before the first part, and the
-  parts in order: `section class="part"`, the title as `h2`, "None."
+- **Entries.**  `article class="entry"`: the entry kind by its label (`p
+  class="entry-kind kind-<kind>"` around `span.kind-badge`), the `h1`
+  holding each name (`span class="name"`, separated by
+  `span.name-separator`), the content before the first part, and the
+  parts in order: `section class="part part-<title slug>"` with the id
+  `part-<slug>` (a repeated title gets `-2`; the rail links it), the title as `h2`, "None."
   (`p class="none"`) for a part the sources leave empty, then its
   content (a part that says None may still have some).
+- **The rail of an entry** lists its parts (`#part-…`), then "This entry":
+  the source span and the issues marked in it.  The sidebar of a page
+  lists the chapter's sections and dictionary entries; breadcrumbs are
+  Standard, the chapter and, for an entry, its dictionary section.
+- **Issue marks.**  `issue-start` is a `span.issue-marker` reading
+  "issue NAME", `issue-end` a small arrow; both carry `data-issue` and a
+  title naming the issue.
 - **Signatures** read as the sources set them (`\Defun` and its kin,
   `setup-document.tex`): one `div class="syntax-line"` per name, so a
   multi-name signature is one line each, sharing lambda list and values.
@@ -289,6 +335,7 @@ every renderer (their ratchets are empty).
   constant, as the sources set both alike).  A type: `(name syntax)`,
   its syntax inlines (their line breaks `:bnf-break`) as the BNF renderers render them
   ("Blocks").
+  A BNF one-or-more writes its `+` once (the content holds it).
   `\DefunMultiAccessorWithValues` gives an operator and a setf
   signature, two adjacent blocks; the rule between the two columns is
   not kept.
@@ -465,15 +512,21 @@ the number of entries of each.  The pages' own words are in
 the site report comes from these pages.
 
 `src/html/assets/site.css`, copied verbatim, is the site's one stylesheet:
-colours as custom properties on `:root`, redefined under
-`prefers-color-scheme: dark`; a column of 46rem; a phone layout under
-36rem; tables, `pre` and display math scroll inside their own box; no
-inline style anywhere.  It styles the classes the renderers use by
-meaning (`term-ref`, `param`, `unresolved`, `unrendered`,
-`display-math`, `eqno`, `commit`, the shell's and the index's), `:target`
-and the elements (`details`, `table`, `figure`, `blockquote`) directly.
-A class a renderer adds that the sheet does not know is unstyled, not an
-error.
+`@font-face` for Inter (UI), Source Serif 4 (prose) and JetBrains Mono
+(code, entry names) from `assets/fonts/` (copied by `write-site` from
+`vendor/fonts/`, `vendor/PROVENANCE.md`; `font-display: swap`); colours
+as custom properties on `:root`, redefined under `prefers-color-scheme:
+dark` (unless `data-theme="light"`) and under `data-theme="dark"`;
+layouts above; tables, `pre` and display math scroll inside their own
+box; no inline style anywhere.  Kind badges are coloured by entry kind,
+the signature lines of an entry join into one card, See Also references
+are chips.  The code tokens of the highlighter are styled as
+`pre.code-block` spans `tok-paren`, `tok-string`, `tok-comment`,
+`tok-keyword`, `tok-number`, `tok-quote`, `tok-symbol`, `tok-result` and
+`a.tok-std` (a standard symbol linked to its entry).  It styles the
+classes the renderers use by meaning, `:target` and the elements
+directly.  A class a renderer adds that the sheet does not know is
+unstyled, not an error.
 
 `src/html/assets/filter.js`, loaded on every page, does nothing off the
 index group pages.  There it shows the filter form (`form.index-filter`,
@@ -516,7 +569,7 @@ were written.
 `src/html/site.lisp`, `tools/site.lisp`; test
 `tests/html/whole-site.lisp`.  `(write-site document build-report
 directory &key commit data)` writes the site of the model under
-`directory`: it copies `*page-assets*` from `src/html/assets/`, records
+`directory`: it copies `*page-assets*` from `src/html/assets/` and the files of `vendor/fonts/` to `assets/fonts/`, records
 as files of the site the data files the pages link (`*site-data-files*`:
 `data/export/manifest.json`, `data/sample/manifest.json`,
 `data/schema/model.schema.json`, linked by about.html) and the copy of
