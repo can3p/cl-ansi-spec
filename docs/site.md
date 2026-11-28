@@ -252,25 +252,106 @@ level-1 sections and entries.
 
 ## Blocks
 
-(planned; `src/html/blocks.lisp`, `src/html/tables.lisp`,
-`src/html/bnf.lisp`.)  Paragraphs, code blocks (lines exact, `<pre><code>`),
-item lists, tables and figures (caption, number, fragment), BNF rules and
-the notation of syntax.  Hidden notes (`:editor-note`, `:reviewer-note`,
-`:hidden t`) are rendered in a closed `<details>`, never dropped.
+`src/html/blocks.lisp`, `tables.lisp`, `bnf.lisp`.  One renderer per
+kind of the three areas; markup by meaning, no inline style.
+
+- **Paragraph** `p`.  **Code block** `<pre class="code-block"><code>`:
+  the lines exactly as the model holds them, joined by one newline, a
+  blank line kept, nothing added after the last (the emitter writes no
+  line break inside a `pre`).
+- **Item list** `<ul class="item-list">`; an item is `<li class="item">`
+  with its label in `span.item-label` (absent when the item has none)
+  and its blocks in `div.item-body`.  A `ul` admits only `li`, so what
+  stands between items (anchors, notes) goes into an `li.list-anchor` of
+  its own.  The bullet or letter is the label's, not a list marker.
+- **Notes** (`:editor-note`, `:reviewer-note`), never dropped.  As a
+  block a `details.note.<kind>`, its `summary` the note kind's name,
+  closed when the node is `:hidden`, open when it is not.  Inside a
+  paragraph, where a `details` may not stand, a `span.note.<kind>` with
+  a `span.note-label`, marked `data-hidden="true"` when hidden so that
+  the stylesheet may fold it.  The two names ("Editor's note",
+  "Reviewer's note") are `*block-note-labels*`.
+- **Table** `table.table`: the first row, when the model says it is
+  the row of column headings, in a `thead` of `th scope="col"`, the rest
+  in a `tbody` of `td`; a cell spanning columns has `colspan`; an empty
+  cell is an empty element, so the columns line up.
+- **Figure** `figure.figure` with the fragment and `data-src`
+  `placed-attributes` gives, its content, then a `figcaption` holding
+  `span.figure-number` ("Figure 4-7.", the word being
+  `*table-figure-label*`) and the caption.
+- **BNF rule** `div.bnf-rule`: `span.bnf-name`, ` ::= `, then
+  `span.bnf-definition`; a break is a `br`.  The notation inlines each
+  write the glyphs the model leaves to the renderer, inside a
+  `span.bnf.<kind>` (`bnf-optional` `[ ]`, `bnf-zero-or-more` a
+  trailing `*`, `bnf-parenthesized` `( )`, `bnf-bracketed` `[ ]` in a
+  `code`, `bnf-one-or-more` and `bnf-repeat-previous` a `sup` `+`,
+  `bnf-required` a `sup` `1`, `bnf-indirection` a down arrow and the
+  name as `span.param`, `bnf-caret` `^`, `angle-name` angle brackets).
+  A **group** and an **interleave** write none: their braces and double
+  brackets are math nodes in their content (the model's own spans show
+  \curly and \interleave set them so), so they render with the math
+  renderer (5.5).
 
 ## Inlines
 
-(planned; `src/html/inlines.lisp`.)  `:param`, `:code`, `:emphasis`,
-`:strong`, the notation of examples, citations, and every reference kind
-through `href-to`, unresolved as a span noted by `note-site-problem`.
-Issue anchors render as small markers, index entries as empty anchors
-`idx-…` the index pages link to.
+`src/html/inlines.lisp`; every kind of the area has a renderer (its
+ratchet is empty).  Class names say what the element is.
+
+- **By meaning.**  `:param` `var.param`; `:code` `code`; `:emphasis`
+  `em`; `:strong` `strong`; `:citation` `cite.citation`; `:input`
+  `span.input`; `:format-directive` `code.format-directive` (the tilde
+  is added); `:lambda-list-keyword` `code.lambda-list-keyword`;
+  `:metavariable` `span.metavariable`, its name in `i` between the
+  double angle brackets the sources set.
+- **Example notation.**  `span.arrow` with the kind as a second class:
+  `→` (`:evaluates-to`), `→` with "or" or "not" in `span.above` (the
+  sources set the words over the arrow: `:may-evaluate-to`,
+  `:does-not-evaluate-to`), `≡` (`:equivalent`), `▷` (`:output`).
+- **References.**  A resolved one is an `a` with its kind as class and
+  `href` from `href-to`: `:term-ref` (`term-ref`; `dfn` inside it when
+  the use defines the term), `:operator-ref` (`operator-ref
+  via-<via>`, the name in `code`), `:section-ref` ("Section 3.4"; the
+  chapter's number for a chapter; the id when it has no number),
+  `:figure-ref` and `:next-figure` ("Figure 14-1"), `:this-section`
+  ("this section").  The words "Section" and "Figure" are the sources'
+  (`\secref`, `\figref`).  An unresolved one is a `span` of the same
+  classes and `unresolved`, with the id `note-site-problem` gave it
+  (`:unresolved-reference`), holding the same text (the label as
+  written for a section or figure reference).
+- **Anchors.**  `:index-entry` an empty `a.index-anchor` whose id is
+  the node's fragment (`placed-attributes`; a repeat gets `~N`);
+  `:issue-start` and `:issue-end` a small `span.issue-marker`
+  (`issue-start`, `issue-end`) with `data-issue` and `title` the issue's
+  name, `◂` and `▸`.
 
 ## Glossary
 
-(planned; `src/html/glossary.lisp`.)  Glossary groups and entries
-(term, pronunciation, parts of speech, numbered senses, examples), the
-page kinds `:glossary-group` and `:glossary-index`.
+`src/html/glossary.lisp`; renderers for every node of the glossary area
+(`tests/html/unrendered-glossary.sexp` is empty).
+
+- **Group page** (`:glossary-group`, `glossary/<letter>.html`): `h1`, then
+  the group's renderer, a `div class="glossary-group"` holding its entries
+  (and the anchors between them) rendered in order.
+- **Entry**: `article class="glossary-entry"` with `placed-attributes`
+  (`g-<site-name of the id>`, `data-src`), an `h2` with the term in a
+  `dfn`, a `p class="notation"` (the pronunciation in `span
+  class="pronunciation"`, then the entry's parts of speech and usages),
+  then its senses.
+- **Senses**: numbered ones in an `ol class="senses"` (`li value=N`), a
+  sense without a number as a `div class="sense"` of its own (each run of
+  consecutive numbered senses is one list); each has a
+  `p class="definition"` (its own parts of speech and usages first, then
+  the content), a `p class="example"` for each example and its figures.
+- **Notation**: parts of speech and usages are `span`s of classes
+  `part-of-speech`/`usage` and the value, showing the text the sources set
+  (`n.`, `v.t.`, `Trad.` …; `*glossary-part-of-speech-labels*`,
+  `*glossary-usage-labels*`, tested against the model's enums).  A `:stress`
+  is a `span class="stress <level>"` holding the IPA mark (`ˈ` `ˌ` `ˈˌ`)
+  before its syllable.  A `:glossary-example` is a `span
+  class="glossary-example"`; the quotes are in its text.
+- **`glossary/index.html`** (`:glossary-index`): a letter navigation, then
+  for each group a heading linking its page and the list of its terms,
+  each linking its entry through `href-to`.
 
 ## Math
 
@@ -321,25 +402,68 @@ elements).  The rules, as implemented:
 
 ## Index and style
 
-(planned; `src/html/index.lisp`, `src/html/assets/`.)  The page kinds
-`:index-index` and `:index-group`: each entry's text linking to its
-anchors.  One stylesheet of our own, light and dark by
-`prefers-color-scheme`, readable at phone width; the site works without
-JavaScript, and one small script filters the index pages by a typed
-prefix.
+`src/html/index.lisp`.  The page kinds `:index-index` and
+`:index-group`.  An index group page (`index/<letter>.html`, its items the
+group's `:index-entry` nodes) shows: the `h1`; a `nav class="index-groups"`
+linking every group, the current one `aria-current`; the filter (below);
+a `ul class="index-terms"` with one `li class="index-term"` per term.
+Terms are the entries' texts compared ignoring case (`index-terms`),
+ordered alphabetically, each `li` carrying `data-term` (the text in lower
+case).  The term's text is a link (`class="index-text index-kind-<kind>"`, the
+entry's `:index-kind`) to the first entry's anchor; every further entry
+of the term follows in `span class="index-more"` as a link named by the
+title of the page it stands on (entries repeat on a page, their fragments
+`idx-…~N`; never a defect).  An entry with no place is shown as text.
+`index/index.html` lists the groups (`ul class="index-group-list"`) with
+the number of entries of each.  The pages' own words are in
+`*index-texts*` (the group labels are navigation labels).  No problem of
+the site report comes from these pages.
+
+`src/html/assets/site.css`, copied verbatim, is the site's one stylesheet:
+colours as custom properties on `:root`, redefined under
+`prefers-color-scheme: dark`; a column of 46rem; a phone layout under
+36rem; tables, `pre` and display math scroll inside their own box; no
+inline style anywhere.  It styles the classes the renderers use by
+meaning (`term-ref`, `param`, `unresolved`, `unrendered`,
+`display-math`, `eqno`, `commit`, the shell's and the index's), `:target`
+and the elements (`details`, `table`, `figure`, `blockquote`) directly.
+A class a renderer adds that the sheet does not know is unstyled, not an
+error.
+
+`src/html/assets/filter.js`, loaded on every page, does nothing off the
+index group pages.  There it shows the filter form (`form.index-filter`,
+written `hidden`, so the site works without JavaScript) and hides each
+`li.index-term` whose `data-term` does not begin with the typed prefix,
+case ignored (a term is matched from its first character, punctuation included); an empty result shows the form's `data-empty` text.
 
 ## Sources and defects
 
-(planned; `src/html/sources.lisp`, `src/html/defects.lisp`.)
-`sources.html`: the upstream repository and commit and the sources'
-notice (`*provenance*`), this repository's `spec/tex/` at the build's
-commit, then every applied patch in order (`load-patch-set`: its number
-and name, its header as the reason, the files it changes, its SHA-256, a
-link to its copy under `data/patches/`, the diff in a closed
-`<details>`).  `defects.html`: the counts by kind, then one section per
-kind (the kinds of `*problem-kinds*`, then `*site-problem-kinds*`), each
-item its message, its `file:line`, and a link to where it is rendered
-when it has one.  Written last.
+(`src/html/sources.lisp`, `src/html/defects.lisp`; tests
+`tests/html/sources.lisp`, `tests/html/defects.lisp`.)  Page kinds
+`:sources` and `:defects`.
+
+`sources.html`: the upstream repository, directory, commit, date,
+archive and notice and the licence of its code (`*provenance*`), then
+this repository's `spec/tex/` linked at the build's commit (plain text
+when the commit is unknown), then every patch of `(current-patch-set)`
+in name order as an `article` `id="patch-NNNN"`: number and name, its
+header as the reason, the files it changes, its SHA-256, a link to its
+copy `data/patches/<name>` (`sources-patch-path`; 5.7 records each with
+`record-file` and copies the files) and its diff in a closed `<details>`,
+read from `patches/`.  Labels not in `texts.lisp` are `*sources-labels*`.
+
+`defects.html`: the counts by kind in a table (every kind, zero
+included, each linking its section; then the total), then one section per
+kind: the kinds of `model:*problem-kinds*` (`id="build-<kind>"`), then
+`*site-problem-kinds*` (`id="site-<kind>"`; `:unresolved-reference` is a
+kind of both).  Each item: its message, `file:line`, and a link to where
+it is rendered: a site problem links to its page and fragment; a build
+problem of kind `:unresolved-reference` or `:unresolved-term` links to the
+site problem at the same span (file and start); one without a node (a TeX
+error) shows `file:line` only.  A kind without a problem says "None.".
+`defects-groups` gives the groups.  The page reads both reports, so it is
+written last; the links it writes are sound only when the pages they name
+were written.
 
 ## The whole site
 
