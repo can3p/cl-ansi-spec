@@ -294,11 +294,35 @@ kind of the three areas; markup by meaning, no inline style.
 
 ## Inlines
 
-(planned; `src/html/inlines.lisp`.)  `:param`, `:code`, `:emphasis`,
-`:strong`, the notation of examples, citations, and every reference kind
-through `href-to`, unresolved as a span noted by `note-site-problem`.
-Issue anchors render as small markers, index entries as empty anchors
-`idx-…` the index pages link to.
+`src/html/inlines.lisp`; every kind of the area has a renderer (its
+ratchet is empty).  Class names say what the element is.
+
+- **By meaning.**  `:param` `var.param`; `:code` `code`; `:emphasis`
+  `em`; `:strong` `strong`; `:citation` `cite.citation`; `:input`
+  `span.input`; `:format-directive` `code.format-directive` (the tilde
+  is added); `:lambda-list-keyword` `code.lambda-list-keyword`;
+  `:metavariable` `span.metavariable`, its name in `i` between the
+  double angle brackets the sources set.
+- **Example notation.**  `span.arrow` with the kind as a second class:
+  `→` (`:evaluates-to`), `→` with "or" or "not" in `span.above` (the
+  sources set the words over the arrow: `:may-evaluate-to`,
+  `:does-not-evaluate-to`), `≡` (`:equivalent`), `▷` (`:output`).
+- **References.**  A resolved one is an `a` with its kind as class and
+  `href` from `href-to`: `:term-ref` (`term-ref`; `dfn` inside it when
+  the use defines the term), `:operator-ref` (`operator-ref
+  via-<via>`, the name in `code`), `:section-ref` ("Section 3.4"; the
+  chapter's number for a chapter; the id when it has no number),
+  `:figure-ref` and `:next-figure` ("Figure 14-1"), `:this-section`
+  ("this section").  The words "Section" and "Figure" are the sources'
+  (`\secref`, `\figref`).  An unresolved one is a `span` of the same
+  classes and `unresolved`, with the id `note-site-problem` gave it
+  (`:unresolved-reference`), holding the same text (the label as
+  written for a section or figure reference).
+- **Anchors.**  `:index-entry` an empty `a.index-anchor` whose id is
+  the node's fragment (`placed-attributes`; a repeat gets `~N`);
+  `:issue-start` and `:issue-end` a small `span.issue-marker`
+  (`issue-start`, `issue-end`) with `data-issue` and `title` the issue's
+  name, `◂` and `▸`.
 
 ## Glossary
 
