@@ -390,16 +390,32 @@ case ignored (a term is matched from its first character, punctuation included);
 
 ## Sources and defects
 
-(planned; `src/html/sources.lisp`, `src/html/defects.lisp`.)
-`sources.html`: the upstream repository and commit and the sources'
-notice (`*provenance*`), this repository's `spec/tex/` at the build's
-commit, then every applied patch in order (`load-patch-set`: its number
-and name, its header as the reason, the files it changes, its SHA-256, a
-link to its copy under `data/patches/`, the diff in a closed
-`<details>`).  `defects.html`: the counts by kind, then one section per
-kind (the kinds of `*problem-kinds*`, then `*site-problem-kinds*`), each
-item its message, its `file:line`, and a link to where it is rendered
-when it has one.  Written last.
+(`src/html/sources.lisp`, `src/html/defects.lisp`; tests
+`tests/html/sources.lisp`, `tests/html/defects.lisp`.)  Page kinds
+`:sources` and `:defects`.
+
+`sources.html`: the upstream repository, directory, commit, date,
+archive and notice and the licence of its code (`*provenance*`), then
+this repository's `spec/tex/` linked at the build's commit (plain text
+when the commit is unknown), then every patch of `(current-patch-set)`
+in name order as an `article` `id="patch-NNNN"`: number and name, its
+header as the reason, the files it changes, its SHA-256, a link to its
+copy `data/patches/<name>` (`sources-patch-path`; 5.7 records each with
+`record-file` and copies the files) and its diff in a closed `<details>`,
+read from `patches/`.  Labels not in `texts.lisp` are `*sources-labels*`.
+
+`defects.html`: the counts by kind in a table (every kind, zero
+included, each linking its section; then the total), then one section per
+kind: the kinds of `model:*problem-kinds*` (`id="build-<kind>"`), then
+`*site-problem-kinds*` (`id="site-<kind>"`; `:unresolved-reference` is a
+kind of both).  Each item: its message, `file:line`, and a link to where
+it is rendered: a site problem links to its page and fragment; a build
+problem of kind `:unresolved-reference` or `:unresolved-term` links to the
+site problem at the same span (file and start); one without a node (a TeX
+error) shows `file:line` only.  A kind without a problem says "None.".
+`defects-groups` gives the groups.  The page reads both reports, so it is
+written last; the links it writes are sound only when the pages they name
+were written.
 
 ## The whole site
 

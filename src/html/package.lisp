@@ -52,5 +52,9 @@
    #:site #:make-site #:site-document #:site-build-report #:site-page-map
    #:site-site-report #:site-records #:site-commit
    #:*page-assets* #:page-title #:with-page-shell #:write-page #:page-file
+   ;; sources.html and defects.html (sources.lisp, defects.lisp)
+   #:*sources-labels* #:sources-patch-path #:sources-patch-text
+   #:*defects-labels* #:defects-group #:defects-group-origin #:defects-group-kind
+   #:defects-group-items #:defects-groups #:defects-group-id
    ;; The index pages (index.lisp)
    #:*index-texts* #:index-terms))
