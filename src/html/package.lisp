@@ -53,4 +53,6 @@
    #:site-site-report #:site-records #:site-commit
    #:*page-assets* #:page-title #:with-page-shell #:write-page #:page-file
    ;; Structure and entries (structure.lisp, entries.lisp)
-   #:*entry-arrow* #:*entry-no-return-mark*))
+   #:*entry-arrow* #:*entry-no-return-mark*
+   ;; The index pages (index.lisp)
+   #:*index-texts* #:index-terms))
