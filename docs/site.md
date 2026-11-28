@@ -567,18 +567,24 @@ Nu HTML Checker (`vnu.jar`, the validator project's checker, Java), after
 `make site` and before the upload.  It is CI only: no Makefile target and
 no part of `make test`; it is the one tool here not written in Lisp.
 
-- **Pin.**  The jar comes from `https://github.com/validator/validator/releases/download/latest/vnu.jar`
-  and must have the SHA-256 `b9f00d0500e39e7550c527aa650f4486635d1e4f511b41a04c06b03b82e49dc4`
-  (build 26.11.28, commit a0cdb41), checked by `sha256sum --check` before
-  it runs.  The validator project publishes its jar only under the moving
-  `latest` tag (the dated release tags carry no `vnu.jar` asset), so the
-  hash, not the URL, is the pin: an upstream change fails the job at the
-  hash, and the fix is to take the new jar, compute its hash, and change
-  `VNU_URL`, `VNU_SHA256` and the version named in the summary step together.
-- **Checks.**  Every `*.html` under `build/site/` (`data/` holds no HTML),
-  with `--errors-only --format gnu`: errors only, no warnings.  Its messages
-  go to the job log (the first 200 lines); the error count goes to the job
-  summary with the page count.
+- **Pin.**  The jar is the `build/dist/vnu.jar` of the npm package
+  `vnu-jar` at the exact version `26.11.14` (the checker's build 7a9e046),
+  fetched from `https://registry.npmjs.org/vnu-jar/-/vnu-jar-26.11.14.tgz`.
+  The tarball must have the SHA-256
+  `115cf1f0bd281c931a350b7642ff2614884d35bd2f3e2ce25a6763fea9083b00`,
+  checked by `sha256sum --check` before anything is extracted; the jar
+  inside has the SHA-256 `7673ca7aa7b0a306cbfabc6d7de3c963df9a289f1809d6b24fbc7d9511bfece5`.
+  npm versions cannot be republished, so the pin does not move under the
+  job.  The validator project's GitHub `latest` release was not used: it is
+  a moving tag, and the dated release tags carry no `vnu.jar` asset.  To
+  move the pin, pick a newer `vnu-jar` version at least two weeks old, take
+  its tarball's SHA-256, and change `VNU_TARBALL`, `VNU_TARBALL_SHA256`, the
+  version named in the summary step and this section together.
+- **Checks.**  Every `*.html` under `build/site/` (`--skip-non-html` skips
+  the rest: `data/` holds the exports, JSON and S-expressions, which are
+  not HTML), with `--errors-only --format gnu`: errors only, no warnings.
+  Its messages go to the job log (the first 200 lines); the error count
+  goes to the job summary with the page count.
 - **Fails the job.**  Any error line, or a non-zero exit of the checker,
   fails the build job, so the deploy job never runs and nothing is
   uploaded.  This is the "malformed page" invariant of the decisions
