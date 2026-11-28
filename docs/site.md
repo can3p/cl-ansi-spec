@@ -326,9 +326,32 @@ ratchet is empty).  Class names say what the element is.
 
 ## Glossary
 
-(planned; `src/html/glossary.lisp`.)  Glossary groups and entries
-(term, pronunciation, parts of speech, numbered senses, examples), the
-page kinds `:glossary-group` and `:glossary-index`.
+`src/html/glossary.lisp`; renderers for every node of the glossary area
+(`tests/html/unrendered-glossary.sexp` is empty).
+
+- **Group page** (`:glossary-group`, `glossary/<letter>.html`): `h1`, then
+  the group's renderer, a `div class="glossary-group"` holding its entries
+  (and the anchors between them) rendered in order.
+- **Entry**: `article class="glossary-entry"` with `placed-attributes`
+  (`g-<site-name of the id>`, `data-src`), an `h2` with the term in a
+  `dfn`, a `p class="notation"` (the pronunciation in `span
+  class="pronunciation"`, then the entry's parts of speech and usages),
+  then its senses.
+- **Senses**: numbered ones in an `ol class="senses"` (`li value=N`), a
+  sense without a number as a `div class="sense"` of its own (each run of
+  consecutive numbered senses is one list); each has a
+  `p class="definition"` (its own parts of speech and usages first, then
+  the content), a `p class="example"` for each example and its figures.
+- **Notation**: parts of speech and usages are `span`s of classes
+  `part-of-speech`/`usage` and the value, showing the text the sources set
+  (`n.`, `v.t.`, `Trad.` …; `*glossary-part-of-speech-labels*`,
+  `*glossary-usage-labels*`, tested against the model's enums).  A `:stress`
+  is a `span class="stress <level>"` holding the IPA mark (`ˈ` `ˌ` `ˈˌ`)
+  before its syllable.  A `:glossary-example` is a `span
+  class="glossary-example"`; the quotes are in its text.
+- **`glossary/index.html`** (`:glossary-index`): a letter navigation, then
+  for each group a heading linking its page and the list of its terms,
+  each linking its entry through `href-to`.
 
 ## Math
 
