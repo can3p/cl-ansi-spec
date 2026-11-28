@@ -3,7 +3,7 @@
 SBCL ?= sbcl
 LISP := $(SBCL) --noinform --non-interactive --no-sysinit --no-userinit
 
-.PHONY: all deps test snapshots generate export sample patched tokens vocab expand events model clean distclean
+.PHONY: all deps test snapshots generate export sample site patched tokens vocab expand events model clean distclean
 
 all: test
 
@@ -29,6 +29,10 @@ export: deps
 # Write the sample export (a few entries and their manifest) to build/sample/ (or OUT=dir).
 sample: deps
 	@OUT='$(OUT)' $(LISP) --load tools/sample.lisp
+
+# Write the HTML site and its data to build/site/ (or OUT=dir).
+site: deps
+	@OUT='$(OUT)' $(LISP) --load tools/site.lisp
 
 # Write the patched spec tree to build/patched/ (reading and diffing only).
 patched: deps

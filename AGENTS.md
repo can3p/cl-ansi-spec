@@ -33,12 +33,12 @@
 * `patches/` — independent, numbered patches applied on top of `spec/tex/`.
 * `src/` — the `cl-ansi-spec` system. `tests/` — `cl-ansi-spec/tests` (Parachute).
   One directory per phase package (`src/tex/`, `src/expand/`,
-  `src/semantic/`, `src/model/`, `src/export/`); `tests/` mirrors it.  While
+  `src/semantic/`, `src/model/`, `src/export/`, `src/html/`); `tests/` mirrors it.  While
   a milestone runs in waves, every file a wave step fills exists as a stub
   naming its owner step.
 * `tools/` — command-line tools, written in Lisp; `make` is only a thin wrapper.
 * `docs/` — `architecture.md` (start here), `process.md`, topic docs (`reader`, `events`,
-  `vocabulary`, `tex-fidelity`, `model`, `exports`), `plan/<id>.md`
+  `vocabulary`, `tex-fidelity`, `model`, `exports`, `site`), `plan/<id>.md`
   (running milestone), `history/` (finished milestones; not read by default).
 * `.deps/` — git-ignored checkouts of the dependencies pinned in `tools/deps.sexp`.
 
@@ -96,6 +96,9 @@
 * `make sample [OUT=dir]` — write the sample export (a few dictionary
   entries as JSON and S-expressions, with `manifest.json`) to
   `build/sample/`; about 25 s. `docs/exports.md`, "The sample export".
+* `make site [OUT=dir]` (planned) — write the HTML site and its data to
+  `build/site/`; the target exists and fails until the whole site lands
+  (`docs/site.md`, "The whole site").
 * `make clean` — remove `build/`. `make distclean` — also remove `.deps/`.
 * `(cd spec/tex && sha256sum -c --quiet ../SHA256SUMS)` and
   `(cd vendor/plain && sha256sum -c --quiet ../SHA256SUMS)` — verify pristine

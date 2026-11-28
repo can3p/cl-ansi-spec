@@ -1,0 +1,340 @@
+# The HTML site
+
+A static site of our own design, generated from the document model
+([model](model.md)) and published with the exports beside it.  It is one
+consumer of the model: nothing in `src/model/` or `src/export/` is shaped
+for it.  Package `cl-ansi-spec/html` (`src/html/`, tests `tests/html/`).
+
+| File | Holds | Section |
+|------|-------|---------|
+| `src/html/emit.lisp` | the emitter, the link records, relative URLs | [The emitter](#the-emitter) |
+| `src/html/report.lisp` | the site report, `note-site-problem` | [The site report](#the-site-report) |
+| `src/html/pages.lisp` | `site-name`, the page map, `page-of`, page kinds, `href-to` | [Site paths](#site-paths), [Pages](#pages), [Links](#links) |
+| `src/html/render.lisp` | the renderer table, `render`, the fallback, `placed-attributes`, `plain-text` | [Renderers](#renderers) |
+| `src/html/texts.lisp` | the site's own words: labels, entry-kind labels, provenance facts, the about text | [Labels and texts](#labels-and-texts) |
+| `src/html/page.lisp` | the `site`, page titles, the page shell, `write-page`, about.html | [The page shell](#the-page-shell) |
+| `src/html/structure.lisp`, `src/html/entries.lisp` | structure and entries | [Structure and entries](#structure-and-entries) |
+| `src/html/blocks.lisp`, `src/html/tables.lisp`, `src/html/bnf.lisp` | blocks, tables, BNF | [Blocks](#blocks) |
+| `src/html/inlines.lisp` | inlines and references | [Inlines](#inlines) |
+| `src/html/glossary.lisp` | the glossary | [Glossary](#glossary) |
+| `src/html/math.lisp` | math as MathML | [Math](#math) |
+| `src/html/index.lisp`, `src/html/assets/` | the index pages, the stylesheet and the script | [Index and style](#index-and-style) |
+| `src/html/sources.lisp`, `src/html/defects.lisp` | sources.html, defects.html | [Sources and defects](#sources-and-defects) |
+| `src/html/site.lisp`, `tools/site.lisp` | `write-site`, `make site` | [The whole site](#the-whole-site) |
+
+The files of the sections below "The page shell" are stubs, each naming
+the step of `docs/plan/m5.md` that fills it; `make site` fails until the
+whole site is written.
+
+## Rules
+
+- **Published with its defects.**  The site is built and deployed from
+  the model as it is.  An unresolved reference, a recovered TeX error, a
+  node without a renderer, any problem of the build report or of the
+  site report is rendered visibly where it stands and listed on
+  `defects.html`; it never stops the build or the deploy.  The suite
+  pins the counts (a ratchet: a change that lowers one re-pins it, one
+  that raises it fails), so the list only shrinks as patches and fixes
+  land.  Only the site's own invariants fail the build: an internal
+  `href` without its page or id, a malformed page.
+- **Nothing from the HyperSpec** (`AGENTS.md`).  Structure, navigation,
+  URLs, page names, markup and style are designed from the model alone;
+  no HyperSpec page is opened for them.  Every grouping the site shows
+  is one the sources make: chapters and sections, the glossary's letter
+  groups, the sources' own index (`:index-entry` nodes).  Every word a
+  page shows comes from the model or from `src/html/texts.lisp`.
+- **In process, no dependency.**  The package reads the model as CLOS
+  nodes (`walk-nodes`, the registry's introspection) and uses
+  `cl-ansi-spec/export` only to publish the data.  The emitter is our
+  own.
+- **No inline style, classes by meaning.**  A class names what an
+  element is (`term-ref`, `param`, `unrendered`), never how it looks.
+- **Spans.**  The element of a section, entry, figure or glossary entry
+  carries `data-src="<file>:<line>"`, the patched tree's coordinates;
+  there is no source viewer.
+
+## The emitter
+
+`src/html/emit.lisp`.  Elements are written only through the emitter,
+as HTML5, every text and attribute escaped, so every page is well
+formed by construction; a page is streamed to its file, never held as a
+tree.  Pages are UTF-8, start `<!doctype html>`, `lang="en"`.
+
+- `(make-emitter stream path &key records report page site)`: writes
+  the page at the site path `path` (`"entries/car.html"`) to `stream`;
+  `records` the site's link records, `report` its site report, `page`
+  and `site` the page-map page and the `site` the layers above read
+  (`emitter-page`, `emitter-site`).
+- `(with-element (emitter tag &rest attributes) body…)`,
+  `(emit-element emitter tag attributes &optional text)`,
+  `(emit-void emitter tag &rest attributes)`, `(emit-text emitter
+  text)`, `(emit-doctype emitter)`.  A tag or attribute name is a
+  keyword in the standard case (`:div`, `:data-src`).  An attribute
+  value is a string, an integer, a list of strings (a class list), `t`
+  (a bare boolean attribute) or `nil` (left out).  Refused, as errors:
+  `:style`, a void element (`*void-elements*`, listed once) given
+  content or a non-void one written void, text inside `script` or
+  `style`, an end tag that is not the innermost open element's.
+- `(emitter-phrasing-p emitter)`: true inside phrasing content (a `p`,
+  a `span`, a heading, …), where a renderer writes no block.
+- Newlines are written after block-level elements, for whoever reads the
+  file, and never inside a `pre`.
+
+**Link records.**  While pages are written the emitter records every
+`id` and every internal `href`/`src` (one without a scheme) in the
+`link-records` all pages share; no page is parsed back.
+`(record-file records path)` declares a file of the site that is not a
+page (an asset, a data file).  `(link-problems records)` lists every
+violation, as `link-problem`s (`from`, `href`, `reason`): an id written
+twice on a page, an href to no page or file, a fragment that is no id of
+its page, a fragment into a file, an href above the site's root.
+`(relative-url from to &optional fragment)` and `(resolve-url from
+href)` convert between site paths and relative URLs.
+
+## Site paths
+
+`(site-name id)` (`src/html/pages.lisp`) turns an id into a file name or
+fragment by one injective, reversible encoding, never the export's
+file-name rule (which maps `1+` and `1-` to one name): of the id's UTF-8
+octets, `a`–`z`, `0`–`9` and `-` stay, every other one becomes `_XX`
+(two upper-case hex digits).  Names differing only by case stay apart on
+case-insensitive file systems: `*print-base*` → `_2Aprint-base_2A`,
+`Car` → `_43ar`.  `(site-name-id name)` decodes.
+`tests/html/site-names.lisp` encodes every id of the whole model and
+finds no two of one target kind that collide, even ignoring case.
+
+## Pages
+
+The **page map** (`(build-page-map document)`, built once before any
+page is written) says where every node is rendered.  Nodes with a page of
+their own:
+
+| Node | Page |
+|------|------|
+| the document | `index.html` |
+| a chapter | `chapters/<site-name id>.html` |
+| a section of level 1 | `sections/<site-name id>.html`, every section below it on the same page |
+| a dictionary entry, wherever it stands | `entries/<site-name id>.html`; the page of its container lists it |
+| a glossary group | `glossary/<site-name of the letter in lower case>.html` |
+
+and the pages of no node: `glossary/index.html` (its items the group
+pages), `index/index.html` (its items the index group pages), one
+`index/<letter>.html` per letter some index entry's text begins with
+(case ignored) and `index/other.html` for the rest (the items of each:
+its `:index-entry` nodes, in document order), `about.html`,
+`sources.html`, `defects.html`.  `page-map-pages` gives them in the
+order they are written: the node pages in document order, then the
+glossary's and the index's pages, about, sources, and defects last.
+
+A `page` has a `page-path`, a `page-kind` (the node's kind, or
+`:glossary-index`, `:index-index`, `:index-group`, `:about`, `:sources`,
+`:defects`), a `page-node`, a `page-label` (an index group's letter, NIL
+for the rest), `page-items` and `page-map`.  `(find-page map kind)`
+gives the first page of a kind, `(page-at map path)` the page at a
+path, `(page-of node map)` the page any node is rendered on (its own, or
+its nearest ancestor's), `(target-node target map)` the node a resolved
+reference points to.
+
+**Fragments.**  Sections below level 1, figures, glossary entries and
+index entries live on their page under the fragment
+`<prefix>-<site-name>` (`node-fragment`): `sec-` and `fig-` and `g-` of
+the id, `idx-` of the entry's text.  A second one on the same page gets
+a numbered suffix `~2`, `~3` (no site name holds a `~`, so a repeat never
+meets another node's fragment); for a section, figure or glossary entry
+that is a defect, `fragment-duplicate-p`, which `placed-attributes`
+notes as `:duplicate-fragment` (two nodes of one target kind sharing an
+id, which the model reports too).  A node whose page path is taken
+likewise gets the path's first free repeat (`entries/car~2.html`) and
+is a `:duplicate-fragment`; the first of them is the target of its id.  An index entry may repeat on a page
+without a defect: the sources index one name at several places of one
+page.
+
+**Page kinds.**  `(define-page-kind kind (page emitter) body…)`
+registers the writer of the pages of a kind: `body` writes the page's
+content inside the page shell.  Each area's file defines the page kinds
+of its area; the site build only runs them.  A page whose kind has no
+writer is written visibly as unrendered (a `div class="unrendered"`
+naming the kind), an `:unrendered` problem.
+
+## Links
+
+`(href-to target from-page)` gives the relative URL, with its fragment,
+from the page `from-page` to `target`: a resolved reference (a `target`
+of any target kind the registry declares: `:entry`, `:glossary`,
+`:chapter`, `:section`, `:figure`), a `page`, or a node of the map.  It
+gives NIL for NIL or for a target with no place: a reference whose
+`:target` is nil renders as its text in a `class="unresolved"` span,
+never a link, with the id `note-site-problem` gives it.  The shell's
+navigation goes through `href-to` too; the site build checks every
+recorded `href` against the pages and ids recorded (`link-problems`).
+
+## Renderers
+
+`src/html/render.lisp`.  Renderers are an extension table, not a
+`case`: `(define-renderer kind (node emitter) body…)`, one form per node
+kind in its area's file.  A kind has exactly one renderer: a second file
+defining one for it is an error.
+
+- `(render item emitter)`: a string as escaped text, a list item by
+  item, a node by its kind's renderer; NIL writes nothing.
+  `(render-field node field emitter)` renders one field's value.
+- A node without a renderer is never skipped: `render-unrendered`
+  writes it as a `div` (a block kind, where a block may stand) or a
+  `span`, `class="unrendered"`, `data-kind` its kind, showing its kind's
+  name and then its children rendered (the fields holding nodes or
+  inlines), and notes it as `:unrendered`.
+- `(placed-attributes node emitter)`: the attributes of the element
+  that is a placed node: its fragment as `:id`, and for a section,
+  entry, figure or glossary entry `:data-src`.  Call it once per node.
+- `(plain-text items)`: the text of inlines, for titles.
+- **The ratchets.**  `tests/html/unrendered-<area>.sexp`, one per area
+  of `src/model/nodes-<area>.lisp`, lists the kinds of the area without
+  a renderer; `tests/html/render.lisp` checks each lists exactly those.
+  A step that adds a renderer takes its kind out of the file; no kind is
+  ever added.  `(unrendered-kinds area)` gives the list.
+
+## The site report
+
+`src/html/report.lisp`.  `(note-site-problem emitter kind node message
+&key fragment)` records a problem of the page `emitter` writes, at
+`node` (its span), and returns the fragment that locates it there:
+`fragment` when given (the element already has an id), else a fresh
+`defect-<n>`, numbered in the order problems are noted (pages are
+written in page-map order, so it is stable between builds of one
+model), which the caller puts on the element it writes.  The kinds
+(`*site-problem-kinds*`): `:unresolved-reference` (each reference
+rendered unresolved; its message the build report's reason for it),
+`:unrendered`, `:duplicate-fragment`.  `site-report-problems` gives
+them in order (`site-problem-kind`, `-node`, `-span`, `-page`,
+`-fragment`, `-message`), `site-report-counts` by kind.
+
+## The page shell
+
+`src/html/page.lisp`.  `(make-site document &key build-report commit)`
+makes what one build shares: the document, the build report, the
+commit, the page map, the site report (`site-site-report`) and the link
+records (`site-records`).  `(write-page page site stream)` writes a page
+through the shell (`with-page-shell`): the head (charset, viewport,
+`<title>` from `page-title`, the stylesheet and the script of
+`*page-assets*`, `assets/site.css` and `assets/filter.js`, both from
+`src/html/assets/`), the header (the site's title and the navigation:
+Contents, Glossary, Index, Sources, Defects, the current page marked
+`aria-current`), `main` with the page kind's content, and the footer
+(the draft's revision, the build's commit linked to this repository,
+About).  `(page-file page directory)` is the page's pathname under the
+site's directory.  The page kind `:about` is defined here; its text is
+`*about-text*`.
+
+## Labels and texts
+
+`src/html/texts.lisp` holds every word of the site that is not the
+model's: `*site-title*`; the navigation and footer labels
+(`navigation-label`: Contents, Glossary, Index, Sources, Defects, About,
+"Other" for the index page of the rest, "None." for a part the sources
+leave empty); the label of each entry kind, the `\ftype` text the
+sources give it (`entry-kind-label`, "Standard Generic Function";
+`tests/html/page.lisp` checks each is a `\ftype` of `spec/tex/`); the
+facts of `spec/PROVENANCE.md` that `sources.html` states
+(`provenance-fact`; the test checks each is still there) and
+`*project-repository*`; the text of `about.html` (what the site is, how
+it is built, its defects and patches, the data files, the revision and
+commit of the build).  An entry's kind is shown by its label, a part by
+its `:title`, section and figure numbers as the model holds them.
+
+## Structure and entries
+
+(planned; `src/html/structure.lisp`, `src/html/entries.lisp`.)
+Headings with their numbers, the chapter and section contents tables,
+the entry page (names, entry kind by its label, parts in order, "None."
+parts), the signatures as their syntax lines, previous and next links
+between sibling pages; the page kinds of the document, chapters,
+level-1 sections and entries.
+
+## Blocks
+
+(planned; `src/html/blocks.lisp`, `src/html/tables.lisp`,
+`src/html/bnf.lisp`.)  Paragraphs, code blocks (lines exact, `<pre><code>`),
+item lists, tables and figures (caption, number, fragment), BNF rules and
+the notation of syntax.  Hidden notes (`:editor-note`, `:reviewer-note`,
+`:hidden t`) are rendered in a closed `<details>`, never dropped.
+
+## Inlines
+
+(planned; `src/html/inlines.lisp`.)  `:param`, `:code`, `:emphasis`,
+`:strong`, the notation of examples, citations, and every reference kind
+through `href-to`, unresolved as a span noted by `note-site-problem`.
+Issue anchors render as small markers, index entries as empty anchors
+`idx-…` the index pages link to.
+
+## Glossary
+
+(planned; `src/html/glossary.lisp`.)  Glossary groups and entries
+(term, pronunciation, parts of speech, numbered senses, examples), the
+page kinds `:glossary-group` and `:glossary-index`.
+
+## Math
+
+(planned; `src/html/math.lisp`.)  MathML Core (`<math>`,
+`display="block"` for a display), no script:
+
+- a math character by class: letters `mi` (`mathvariant="normal"` when
+  the model's character is not from the italic family), runs of digits
+  `mn`, classes `:bin`, `:rel`, `:op`, `:open`, `:close`, `:punct` `mo`;
+  a noad's nucleus that is a list, `mrow`;
+- sub/superscripts `msub`/`msup`/`msubsup`; with `:limits`,
+  `munder`/`mover`/`munderover`; a radical (`:delimiter` "√") `msqrt`;
+- a fraction `mfrac` (`linethickness="0"` for `:no-rule`, the thickness
+  converted to `px` otherwise), its delimiters stretchy `mo` around it
+  in an `mrow`; `\left`/`\right` stretchy `mo`;
+- a style change `mstyle` with `displaystyle` and `scriptlevel`; a
+  `:math-choice` renders the choice of the style in effect;
+- inlines inside a formula (`:code`, `:emphasis`, BNF notation) in
+  `mtext`;
+- a display's equation number is outside the `<math>`: the display is a
+  `div class="display-math"` holding the `<math>` and a
+  `span class="eqno"`, before it for `:number-left`.
+
+## Index and style
+
+(planned; `src/html/index.lisp`, `src/html/assets/`.)  The page kinds
+`:index-index` and `:index-group`: each entry's text linking to its
+anchors.  One stylesheet of our own, light and dark by
+`prefers-color-scheme`, readable at phone width; the site works without
+JavaScript, and one small script filters the index pages by a typed
+prefix.
+
+## Sources and defects
+
+(planned; `src/html/sources.lisp`, `src/html/defects.lisp`.)
+`sources.html`: the upstream repository and commit and the sources'
+notice (`*provenance*`), this repository's `spec/tex/` at the build's
+commit, then every applied patch in order (`load-patch-set`: its number
+and name, its header as the reason, the files it changes, its SHA-256, a
+link to its copy under `data/patches/`, the diff in a closed
+`<details>`).  `defects.html`: the counts by kind, then one section per
+kind (the kinds of `*problem-kinds*`, then `*site-problem-kinds*`), each
+item its message, its `file:line`, and a link to where it is rendered
+when it has one.  Written last.
+
+## The whole site
+
+(planned; `src/html/site.lisp`, `tools/site.lisp`.)  `make site
+[OUT=dir]` builds the model once, writes every page of the page map,
+`defects.html` last, copies the assets and the patches, and writes
+`data/`: `data/export/` (the whole export, its `report.json` the
+defects in machine form), `data/sample/`, `data/schema/model.schema.json`,
+`data/patches/`.  The suite renders every page of the whole model into
+a temporary directory, without `data/`, within 60 s beyond the model
+build, checks the link records and pins the site report's counts.
+
+## Deploy
+
+(planned.)  `.github/workflows/pages.yml` (planned) builds the site on
+push to `main`, on pull requests and by hand, reports its size and
+uploads it; it deploys only on push to `main` of this repository, to
+GitHub Pages (the repository's Pages source set to "GitHub Actions").
+
+## Validation
+
+(planned.)  The build job checks every page with the Nu HTML Checker,
+pinned by its release and SHA-256, in CI only.
