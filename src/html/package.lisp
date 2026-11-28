@@ -51,4 +51,6 @@
    ;; The site and the page shell (page.lisp)
    #:site #:make-site #:site-document #:site-build-report #:site-page-map
    #:site-site-report #:site-records #:site-commit
-   #:*page-assets* #:page-title #:with-page-shell #:write-page #:page-file))
+   #:*page-assets* #:page-title #:with-page-shell #:write-page #:page-file
+   ;; The index pages (index.lisp)
+   #:*index-texts* #:index-terms))

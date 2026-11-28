@@ -330,12 +330,39 @@ page kinds `:glossary-group` and `:glossary-index`.
 
 ## Index and style
 
-(planned; `src/html/index.lisp`, `src/html/assets/`.)  The page kinds
-`:index-index` and `:index-group`: each entry's text linking to its
-anchors.  One stylesheet of our own, light and dark by
-`prefers-color-scheme`, readable at phone width; the site works without
-JavaScript, and one small script filters the index pages by a typed
-prefix.
+`src/html/index.lisp`.  The page kinds `:index-index` and
+`:index-group`.  An index group page (`index/<letter>.html`, its items the
+group's `:index-entry` nodes) shows: the `h1`; a `nav class="index-groups"`
+linking every group, the current one `aria-current`; the filter (below);
+a `ul class="index-terms"` with one `li class="index-term"` per term.
+Terms are the entries' texts compared ignoring case (`index-terms`),
+ordered alphabetically, each `li` carrying `data-term` (the text in lower
+case).  The term's text is a link (`class="index-text index-kind-<kind>"`, the
+entry's `:index-kind`) to the first entry's anchor; every further entry
+of the term follows in `span class="index-more"` as a link named by the
+title of the page it stands on (entries repeat on a page, their fragments
+`idx-…~N`; never a defect).  An entry with no place is shown as text.
+`index/index.html` lists the groups (`ul class="index-group-list"`) with
+the number of entries of each.  The pages' own words are in
+`*index-texts*` (the group labels are navigation labels).  No problem of
+the site report comes from these pages.
+
+`src/html/assets/site.css`, copied verbatim, is the site's one stylesheet:
+colours as custom properties on `:root`, redefined under
+`prefers-color-scheme: dark`; a column of 46rem; a phone layout under
+36rem; tables, `pre` and display math scroll inside their own box; no
+inline style anywhere.  It styles the classes the renderers use by
+meaning (`term-ref`, `param`, `unresolved`, `unrendered`,
+`display-math`, `eqno`, `commit`, the shell's and the index's), `:target`
+and the elements (`details`, `table`, `figure`, `blockquote`) directly.
+A class a renderer adds that the sheet does not know is unstyled, not an
+error.
+
+`src/html/assets/filter.js`, loaded on every page, does nothing off the
+index group pages.  There it shows the filter form (`form.index-filter`,
+written `hidden`, so the site works without JavaScript) and hides each
+`li.index-term` whose `data-term` does not begin with the typed prefix,
+case ignored (a term is matched from its first character, punctuation included); an empty result shows the form's `data-empty` text.
 
 ## Sources and defects
 
