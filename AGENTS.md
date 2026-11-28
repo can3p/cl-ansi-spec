@@ -96,9 +96,10 @@
 * `make sample [OUT=dir]` — write the sample export (a few dictionary
   entries as JSON and S-expressions, with `manifest.json`) to
   `build/sample/`; about 25 s. `docs/exports.md`, "The sample export".
-* `make site [OUT=dir]` (planned) — write the HTML site and its data to
-  `build/site/`; the target exists and fails until the whole site lands
-  (`docs/site.md`, "The whole site").
+* `make site [OUT=dir]` — write the HTML site (every page, the assets)
+  and `data/` (the exports, the schema, the patches) to `build/site/`;
+  about 25 s. Prints the build and site reports by kind, then every
+  broken link, which alone fails it (`docs/site.md`, "The whole site").
 * `make clean` — remove `build/`. `make distclean` — also remove `.deps/`.
 * `(cd spec/tex && sha256sum -c --quiet ../SHA256SUMS)` and
   `(cd vendor/plain && sha256sum -c --quiet ../SHA256SUMS)` — verify pristine

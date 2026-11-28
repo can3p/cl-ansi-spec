@@ -31,7 +31,7 @@ pages were written is listed here, and shown on the page where it stands.
 None stops the build; each disappears when the sources are patched or the
 parser is fixed.")
 
-(defparameter *defects-rendered-kinds* '(:unresolved-reference :unresolved-term)
+(defparameter *defects-rendered-kinds* '(:unresolved-reference :unresolved-term :ambiguous-reference)
   "The kinds of the build report whose problem is at a reference the
 site renders as unresolved: the item links to the site report's problem
 at the same span.")

@@ -22,10 +22,6 @@ for it.  Package `cl-ansi-spec/html` (`src/html/`, tests `tests/html/`).
 | `src/html/sources.lisp`, `src/html/defects.lisp` | sources.html, defects.html | [Sources and defects](#sources-and-defects) |
 | `src/html/site.lisp`, `tools/site.lisp` | `write-site`, `make site` | [The whole site](#the-whole-site) |
 
-The files of the sections below "The page shell" are stubs, each naming
-the step of `docs/plan/m5.md` that fills it; `make site` fails until the
-whole site is written.
-
 ## Rules
 
 - **Published with its defects.**  The site is built and deployed from
@@ -259,7 +255,10 @@ every renderer (their ratchets are empty).
   subsection inline as a `section class="section level-N"` with its
   fragment, after a contents table of its subsections linking to
   those fragments.  A dictionary section lists its entries as links (an
-  entry has its page) with the label of the entry kind, never inline.
+  entry has its page) with the label of the entry kind, never inline;
+  any other child with a page of its own (the glossary's groups, in
+  its section) is likewise a link to that page (`ul class="page-list"`,
+  named by the page's title), never rendered twice.
 - **Previous and next.**  A chapter, a level-1 section and an entry link
   (`nav class="siblings"`, `rel="prev"` / `rel="next"`, an arrow and the
   sibling page's title) to the siblings before and after it: chapters
@@ -356,7 +355,10 @@ ratchet is empty).  Class names say what the element is.
   (`\secref`, `\figref`).  An unresolved one is a `span` of the same
   classes and `unresolved`, with the id `note-site-problem` gave it
   (`:unresolved-reference`), holding the same text (the label as
-  written for a section or figure reference).
+  written for a section or figure reference).  An `:operator-ref` the
+  model's rule says names no entry (`clref-resolve` gives `:entryless`:
+  a keyword, a package, a lambda list or loop keyword) has no target
+  by design: a plain `span` of its classes, no defect.
 - **Anchors.**  `:index-entry` an empty `a.index-anchor` whose id is
   the node's fragment (`placed-attributes`; a repeat gets `~N`);
   `:issue-start` and `:issue-end` a small `span.issue-marker`
@@ -497,7 +499,8 @@ kind: the kinds of `model:*problem-kinds*` (`id="build-<kind>"`), then
 `*site-problem-kinds*` (`id="site-<kind>"`; `:unresolved-reference` is a
 kind of both).  Each item: its message, `file:line`, and a link to where
 it is rendered: a site problem links to its page and fragment; a build
-problem of kind `:unresolved-reference` or `:unresolved-term` links to the
+problem of kind `:unresolved-reference`, `:unresolved-term` or
+`:ambiguous-reference` (`*defects-rendered-kinds*`) links to the
 site problem at the same span (file and start); one without a node (a TeX
 error) shows `file:line` only.  A kind without a problem says "None.".
 `defects-groups` gives the groups.  The page reads both reports, so it is
@@ -506,14 +509,41 @@ were written.
 
 ## The whole site
 
-(planned; `src/html/site.lisp`, `tools/site.lisp`.)  `make site
-[OUT=dir]` builds the model once, writes every page of the page map,
-`defects.html` last, copies the assets and the patches, and writes
-`data/`: `data/export/` (the whole export, its `report.json` the
-defects in machine form), `data/sample/`, `data/schema/model.schema.json`,
-`data/patches/`.  The suite renders every page of the whole model into
-a temporary directory, without `data/`, within 60 s beyond the model
-build, checks the link records and pins the site report's counts.
+`src/html/site.lisp`, `tools/site.lisp`; test
+`tests/html/whole-site.lisp`.  `(write-site document build-report
+directory &key commit data)` writes the site of the model under
+`directory`: it copies `*page-assets*` from `src/html/assets/`, records
+as files of the site the data files the pages link (`*site-data-files*`:
+`data/export/manifest.json`, `data/sample/manifest.json`,
+`data/schema/model.schema.json`, linked by about.html) and the copy of
+every patch of `(current-patch-set)` (`data/patches/<name>`), writes every
+page of `page-map-pages` in its order (`defects.html` last, so that it
+lists what the other pages noted) and, when `data` (the default), writes
+`data/`: `data/export/` (the whole export, its `report.json` the defects
+in machine form), `data/sample/`, the schema and the patch files,
+verbatim.  `commit` defaults to the checkout's `HEAD` (NIL outside one).
+It returns the `site`; the caller checks `(link-problems (site-records
+site))`.
+
+`make site [OUT=dir]` builds the model once, writes the site to
+`build/site/` (it replaces only a directory holding `defects.html` and
+`assets/site.css`),
+prints the number of pages, the build report and the site report by
+kind, then every link problem: those alone fail it (exit status 1).
+About 25 s, 853 pages, 11 MB without `data/`.
+
+The suite (`whole-site-pages`) writes every page of the whole model into
+a temporary directory, without `data/`, after `forget-job-runs`, and
+forgets the runs again at the end.  It checks: the pages are written
+within 60 s beyond the model's build (about 1 s now); no link problem;
+the site report's counts by kind (`*whole-site-counts*`, a ratchet);
+its unresolved references are the build report's problems at a
+reference left without a target (`:unresolved-term`,
+`:unresolved-reference`, `:ambiguous-reference`), span for span (the
+export report's other reference kinds, `:ambiguous-term` and
+`:missing-sense`, keep their target); every problem of both reports is
+an item of `defects.html`, a build problem rendered unresolved linking
+its place.
 
 ## Deploy
 

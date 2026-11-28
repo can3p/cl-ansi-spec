@@ -203,7 +203,7 @@ has the export formats, their JSON Schema and versioning.
 | 1 Reader | done (M1) |
 | 2–3 Expander, semantic layer | done (M2): TeX below typesetting (`src/expand/`, `make expand`), plain TeX's format, the vocabulary and its observation (`src/semantic/`, `make events`); every chapter job runs and its events are checked (`tests/semantic/spec-jobs.lisp`, `make snapshots`) |
 | 4–5 Model, exports | done (M3): the builders of every area (`src/model/`), ids and resolved references, the build report; the whole spec builds, its report pinned and each job's model kept as a snapshot (`tests/model/whole-spec.lisp`, `tests/model-snapshots.sexp`); the JSON Schema and the reference doc generated from the declarations (`make generate`); the exports and the sample export (`make export`, `make sample`), valid against the schema, checked by an external validator in CI ([consuming](consuming.md)) |
-| 5 HTML site | M5 (`PLAN.md`): the package and its contracts (`src/html/`, [site](site.md)): the emitter and its link records, site names and the page map, the renderer table and its ratchets, the site report, the page shell and about.html; the renderers and page kinds of each area are stubs |
+| 5 HTML site | M5 (`PLAN.md`): the package (`src/html/`, [site](site.md)): the emitter and its link records, site names and the page map, the renderer table (every node kind rendered), the site report, the page shell, the pages of every area, sources.html and defects.html; the whole site written by `make site` (`write-site`), every link checked and the site report pinned by the suite (`tests/html/whole-site.lisp`) |
 
 Related: [process](process.md) explains how work advances.
 [History](history/) records finished milestones.

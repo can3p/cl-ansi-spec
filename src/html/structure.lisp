@@ -64,18 +64,41 @@ label of their kind."
             (emit-text emitter " ")
             (emit-element emitter :span '(:class "entry-kind") (entry-kind-label kind))))))))
 
+(defun structure-own-page (item emitter)
+  "The page of ITEM when it is a node with a page of its own other than
+the one EMITTER writes (a glossary group on the glossary's section), else NIL."
+  (and (typep item 'node)
+       (let ((page (page-of item (page-map (emitter-page emitter)))))
+         (and page (eq (page-node page) item) (not (eq page (emitter-page emitter)))
+              page))))
+
+(defun structure-page-list (pages emitter)
+  "Write the list of links to PAGES, each named by its title."
+  (with-element (emitter :ul :class "page-list")
+    (dolist (page pages)
+      (with-element (emitter :li)
+        (emit-element emitter :a (list :href (href-to page (emitter-page emitter)))
+                      (page-title page))))))
+
 (defun structure-render-children (children emitter)
   "Render CHILDREN, the blocks and sections of a section: a run of
-dictionary entries as one list of links (each entry has its page), the
-rest by its renderer."
-  (loop while children
-        do (if (and (typep (first children) 'node)
-                    (eq (node-kind (first children)) :dictionary-entry))
-               (let ((run (loop while (and children (typep (first children) 'node)
-                                           (eq (node-kind (first children)) :dictionary-entry))
-                                collect (pop children))))
-                 (structure-entry-list run emitter))
-               (render (pop children) emitter))))
+dictionary entries as one list of links (each entry has its page), a run
+of other nodes with a page of their own as one list of links to those
+pages, the rest by its renderer."
+  (flet ((entry-p (item) (and (typep item 'node) (eq (node-kind item) :dictionary-entry)))
+         (paged-p (item) (structure-own-page item emitter)))
+    (loop while children
+          do (cond ((entry-p (first children))
+                    (structure-entry-list (loop while (and children (entry-p (first children)))
+                                                collect (pop children))
+                                          emitter))
+                   ((paged-p (first children))
+                    (structure-page-list (loop for page = (and children (paged-p (first children)))
+                                               while page
+                                               do (pop children)
+                                               collect page)
+                                         emitter))
+                   (t (render (pop children) emitter))))))
 
 ;;; Previous and next
 
