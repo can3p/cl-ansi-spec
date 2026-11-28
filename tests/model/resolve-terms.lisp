@@ -127,7 +127,7 @@ it (a \\newtermidx's index entry)."
   "The reasons of tests/model/unresolved-terms.sexp.")
 
 (defparameter *terms-rule-counts*
-  '(((:name . :exact) . 20791) ((:last-word . :s) . 4129)
+  '(((:name . :exact) . 20791) ((:last-word . :s) . 4156)
     ((:last-word . :irregular) . 35) ((:last-word . :d) . 88)
     ((:last-word . :es) . 244) ((:last-word . :ed) . 161)
     ((:last-word . :ing) . 55) ((:last-word . :ing-e) . 39)

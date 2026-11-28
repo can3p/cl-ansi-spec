@@ -60,10 +60,16 @@ after a group split over lines).")
   (content :inlines :required t :doc "What the brackets hold." :example ("&rest var")))
 
 (define-node bnf-interleave (:area :bnf :categories (:inline)
-                    :example (:bnf-interleave :content ((:bnf-required :content ("A")) " " (:bnf-required :content ("B")) " B")))
+                    :example (:bnf-interleave
+                              :content ((:bnf-required :content ("A")) " | "
+                                        (:bnf-required :content ("B")) " | C")))
   "Alternatives in any order, each at most once: \\interleave, or
-\\begininterleave … \\endinterleave."
-  (content :inlines :required t :doc "The alternatives." :example ((:bnf-required :content ("A")) " B")))
+\\begininterleave … \\endinterleave, as in `(x \\interleave{\\one{A} | \\one{B} | C} y)`
+(concept-definitions.tex:169).  The content of the built node also holds,
+as :math nodes, the double bracket the macro draws around the alternatives."
+  (content :inlines :required t :doc "The alternatives."
+   :example ((:bnf-required :content ("A")) " | "
+             (:bnf-required :content ("B")) " | C")))
 
 (define-node bnf-required (:area :bnf :categories (:inline)
                     :example (:bnf-required :content ("A")))
@@ -80,7 +86,10 @@ after a group split over lines).")
   "The caret character `^' of a syntax description: \\hat.")
 
 (define-node angle-name (:area :bnf :categories (:inline)
-                    :example (:angle-name :name "Newline"))
+                    :example (:angle-name :content ("Newline")))
   "A name in angle brackets: \\ang, the names of characters
 (\\NewlineChar) and \\noargs."
-  (name :string :required t :doc "The name, e.g. \"Newline\"." :example "Newline"))
+  (content :inlines :required t
+   :doc "The name, without the brackets: text, or inlines when the name
+has markup (\\noargs: `no ', then a reference to the term \"arguments\")."
+   :example ("Newline")))

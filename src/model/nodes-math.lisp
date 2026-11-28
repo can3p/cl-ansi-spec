@@ -32,19 +32,24 @@ relatives.")
   (:punct "Punctuation: a comma, a semicolon.")
   (:inner "A delimited subformula (\\left … \\right), or \\ldots.")
   (:underline "An underlined subformula (\\underline).")
-  (:overline "An overlined subformula (\\overline).")
-  (:vcenter "A box centred on the axis (\\vcenter).")
+  (:overline "An overlined subformula (\\overline).  No noad of the spec
+has this class; kept, as it is TeX's.")
+  (:vcenter "A box centred on the axis (\\vcenter).  No noad of the spec has
+this class; kept, as it is TeX's.")
   (:radical "A radical (\\radical, \\sqrt), its sign the noad's delimiter.")
   (:accent "An accented nucleus (\\mathaccent, \\hat), its accent the noad's
-delimiter."))
+delimiter.  No noad of the spec has this class; kept, as it is TeX's."))
 
 (define-enum math-limits (:area :math)
   "Where an operator's scripts go, when the source said."
-  (:limits "\\limits: the scripts go above and below.")
+  (:limits "\\limits: the scripts go above and below.  No operator of the
+spec says so; kept, as it is TeX's.")
   (:no-limits "\\nolimits: the scripts go beside the operator."))
 
 (define-enum math-style (:area :math)
-  "A style of math, as TeX names it."
+  "A style of math, as TeX names it.  Nothing of the spec changes the style
+(no :math-style-change node is built from its sources); kept for the
+nodes' sake, which the vocabulary may produce."
   (:display "Display style (\\displaystyle).")
   (:text "Text style (\\textstyle).")
   (:script "Script style (\\scriptstyle).")
@@ -52,37 +57,38 @@ delimiter."))
 
 (define-node math
     (:area :math :categories (:inline :block)
-     :example (:math :display t
-               :content ((:math-fraction :numerator ((:math-char :text "π"))
-                          :denominator ((:math-char :text "2"))))))
+     :example (:math :content ((:math-noad :class :ord
+                               :nucleus ((:math-char :text "x"))
+                               :superscript ((:math-char :text "2"))))))
   "A formula: inline between $ and $ (an inline of its paragraph), or
 displayed between $$ and $$ (a block between paragraphs).  Its content is
 TeX's math list; for example `$$ \\ff{arccos} z = {\\pi\\over2} - \\ff{arcsin} z $$`
 at dict-numbers.tex:1435 is one displayed formula."
   (display :boolean :example t
-   :doc "True for a displayed formula, false for an inline one.")
+   :doc "True for a displayed formula; absent (not false) for an inline
+one.")
   (content (:node :math-element :inline :block) :repeated t
    :example ((:math-char :text "x"))
    :doc "The formula's list, in order; absent for an empty formula.")
   (equation-number (:node :math-element :inline :block) :repeated t
    :example ((:math-char :text "("))
    :doc "A display's equation number, set by \\eqno or \\leqno; absent when
-it has none.")
-  (number-left :boolean :example nil
-   :doc "True when the equation number was set by \\leqno (at the left),
-false for \\eqno; absent with no number."))
+it has none.  No formula of the spec has one; kept, as it is TeX's.")
+  (number-left :boolean :example t
+   :doc "True when the equation number was set by \\leqno (at the left);
+absent for \\eqno and with no number.  No formula of the spec has one."))
 
 (define-node math-noad
     (:area :math :categories (:math-element)
-     :example (:math-noad :class :op :limits :no-limits
-               :nucleus ((:math-char :text "l") (:math-char :text "o")
-                         (:math-char :text "g"))))
+     :example (:math-noad :class :ord :nucleus ((:math-char :text "x"))
+               :subscript ((:math-char :text "i"))
+               :superscript ((:math-char :text "2"))))
   "A noad: a nucleus of some class with its scripts, TeX's unit of math
 before typesetting.  Every character of a formula is the nucleus of one;
 braces make a subformula the nucleus of an ordinary noad."
   (class (:enum math-class) :required t :example :ord
    :doc "The noad's class.")
-  (limits (:enum math-limits) :example :limits
+  (limits (:enum math-limits) :example :no-limits
    :doc "\\limits or \\nolimits after an operator; absent when the source
 says neither (TeX then decides by the style).")
   (delimiter :string :example "√"
@@ -90,7 +96,10 @@ says neither (TeX then decides by the style).")
 the other classes.")
   (nucleus (:node :math-element :inline :block) :repeated t
    :example ((:math-char :text "x"))
-   :doc "The nucleus: one character, or a subformula; absent for {}.")
+   :doc "The nucleus: one character, or a subformula; absent for {}.  Any
+inline may stand in it, the sources setting words in a formula with the
+font wrappers: code (`\\ff`), emphasis, strong, a parameter, a BNF group
+or an interleaving.")
   (superscript (:node :math-element :inline :block) :repeated t
    :example ((:math-char :text "2"))
    :doc "The superscript (^); absent when none.")
@@ -120,25 +129,26 @@ no character is guessed."))
    :example ((:math-char :text "π")) :doc "The numerator; absent when empty.")
   (denominator (:node :math-element :inline :block) :repeated t
    :example ((:math-char :text "2")) :doc "The denominator; absent when empty.")
-  (no-rule :boolean :example nil
-   :doc "True when no bar separates the two: \\atop, or a thickness of zero.")
+  (no-rule :boolean :example t
+   :doc "True when no bar separates the two: \\atop, or a thickness of zero;
+absent otherwise.  No fraction of the spec has it; kept, as it is TeX's.")
   (thickness :string :example "1.0pt"
    :doc "The bar's thickness as written, for \\above; absent for the
-font's default (\\over, \\atop).")
+font's default (\\over, \\atop).  No fraction of the spec has one.")
   (left-delimiter :string :example "("
    :doc "The delimiter on the left of a withdelims form, as Unicode; absent
-for the other forms.")
+for the other forms.  No fraction of the spec has one.")
   (right-delimiter :string :example ")"
    :doc "The delimiter on the right of a withdelims form, as Unicode;
-absent for the other forms."))
+absent for the other forms.  No fraction of the spec has one."))
 
 (define-node math-delimiter
     (:area :math :categories (:math-element)
-     :example (:math-delimiter :right nil :text "{"))
+     :example (:math-delimiter :text "{"))
   "A delimiter that grows with its subformula: \\left or \\right, which
 open and close an inner noad (dict-arrays.tex:27 sets a set in braces)."
-  (right :boolean :example nil
-   :doc "True for \\right, false for \\left.")
+  (right :boolean :example t
+   :doc "True for \\right; absent (not false) for \\left.")
   (text :string :example "{"
    :doc "The delimiter, as Unicode; absent for the null delimiter (the
 period: \\left. or \\right.)."))
@@ -147,7 +157,8 @@ period: \\left. or \\right.)."))
     (:area :math :categories (:math-element)
      :example (:math-style-change :style :script))
   "A change of style within a formula: \\displaystyle, \\textstyle,
-\\scriptstyle, \\scriptscriptstyle."
+\\scriptstyle, \\scriptscriptstyle.  No formula of the spec changes its
+style; the kind is kept, as it is TeX's."
   (style (:enum math-style) :required t :example :script
    :doc "The style in force from here, to the end of the group."))
 
@@ -157,7 +168,8 @@ period: \\left. or \\right.)."))
                :text ((:math-char :text "a"))))
   "\\mathchoice: four subformulas, of which TeX sets the one for the
 style in force; all four are kept, since which one shows is a matter of
-typesetting."
+typesetting.  No formula of the spec uses it; the kind is kept, as it is
+TeX's."
   (display (:node :math-element :inline :block) :repeated t
    :example ((:math-char :text "A")) :doc "For display style; absent when empty.")
   (text (:node :math-element :inline :block) :repeated t
