@@ -8,7 +8,8 @@
                     (#:semantic #:cl-ansi-spec/semantic)
                     (#:model #:cl-ansi-spec/model)
                     (#:exports #:cl-ansi-spec/export)
-                    (#:json #:cl-ansi-spec/json))
+                    (#:json #:cl-ansi-spec/json)
+                    (#:html #:cl-ansi-spec/html))
   (:export #:run-tests #:write-snapshots))
 
 (in-package #:cl-ansi-spec/tests)
