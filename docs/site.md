@@ -188,6 +188,10 @@ defining one for it is an error.
   a renderer; `tests/html/render.lisp` checks each lists exactly those.
   A step that adds a renderer takes its kind out of the file; no kind is
   ever added.  `(unrendered-kinds area)` gives the list.
+- **Tests.**  A renderer's test builds a real range of spec lines with
+  `build-fixture` (as the model's tests do) and asserts the markup it
+  renders; a hand-made node stands in only where no spec range has the
+  case.  The whole-site test covers every page of the whole model.
 
 ## The site report
 
@@ -283,7 +287,8 @@ every renderer (their ratchets are empty).
   model and read on one line.  A setf form: `(setf (name lambda-list)
   new-value)`.  A variable: its name (`class="constant"` for a
   constant, as the sources set both alike).  A type: `(name syntax)`,
-  its syntax inlines (their line breaks `:bnf-break`) as rendered by 5.2.
+  its syntax inlines (their line breaks `:bnf-break`) as the BNF renderers render them
+  ("Blocks").
   `\DefunMultiAccessorWithValues` gives an operator and a setf
   signature, two adjacent blocks; the rule between the two columns is
   not kept.
@@ -328,7 +333,7 @@ kind of the three areas; markup by meaning, no inline style.
   A **group** and an **interleave** write none: their braces and double
   brackets are math nodes in their content (the model's own spans show
   \curly and \interleave set them so), so they render with the math
-  renderer (5.5).
+  renderers ("Math").
 
 ## Inlines
 
@@ -436,8 +441,7 @@ elements).  The rules, as implemented:
 - A display is a `div class="display-math"` (a `span` inside phrasing
   content) holding the `<math>` and, for `:equation-number`, a
   `span class="eqno"` with a `<math>` of its own, before it for
-  `:number-left`.  `site.css` styles `.display-math` and `.eqno`
-  (step 5.6).
+  `:number-left`.  `site.css` styles `.display-math` and `.eqno`.
 - A math element met outside a formula is written in a `<math>` of its
   own.  The ratchet of the area is empty: every kind has a renderer.
 
@@ -489,7 +493,7 @@ this repository's `spec/tex/` linked at the build's commit (plain text
 when the commit is unknown), then every patch of `(current-patch-set)`
 in name order as an `article` `id="patch-NNNN"`: number and name, its
 header as the reason, the files it changes, its SHA-256, a link to its
-copy `data/patches/<name>` (`sources-patch-path`; 5.7 records each with
+copy `data/patches/<name>` (`sources-patch-path`; `write-site` records each with
 `record-file` and copies the files) and its diff in a closed `<details>`,
 read from `patches/`.  Labels not in `texts.lisp` are `*sources-labels*`.
 
@@ -587,8 +591,8 @@ no part of `make test`; it is the one tool here not written in Lisp.
   goes to the job summary with the page count.
 - **Fails the job.**  Any error line, or a non-zero exit of the checker,
   fails the build job, so the deploy job never runs and nothing is
-  uploaded.  This is the "malformed page" invariant of the decisions
-  above, checked by an external parser.  A broken link still fails
+  uploaded.  This is the "malformed page" invariant of [Rules](#rules),
+  checked by an external parser.  A broken link still fails
   `make site` itself, and a model defect is still only listed on
   `defects.html`.
 - **Not checked here.**  The checker's warnings, the stylesheet and the

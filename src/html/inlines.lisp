@@ -1,6 +1,6 @@
 ;;;; src/html/inlines.lisp
 ;;;;
-;;;; Step 5.3 (docs/plan/m5.md): the renderers of the inlines area:
+;;;; The renderers of the inlines area:
 ;;;; parameters, code, emphasis, the notation of examples, citations, issue
 ;;;; and index anchors, and every reference through HREF-TO
 ;;;; (docs/site.md, "Inlines").

@@ -58,7 +58,7 @@ spec/tex/ + patches/ ──► 0 Sources ──► 1 Reader ──► 2 Expander
 | 2 | Expander | tokens → executed TeX: macros, conditionals, assignments, registers | `cl-ansi-spec/expand` | M2 ✅ |
 | 3 | Semantic layer | expander activity → **event stream** | `cl-ansi-spec/semantic` | M2 ✅ |
 | 4 | Model builder | event streams of all chapters → **document model**, resolved references | `cl-ansi-spec/model` | M3 ✅ |
-| 5 | Consumers | model → S-expression/JSON exports, HTML site | `cl-ansi-spec/export`, `cl-ansi-spec/html` | M3 ✅, M5 |
+| 5 | Consumers | model → S-expression/JSON exports, HTML site | `cl-ansi-spec/export`, `cl-ansi-spec/html` | M3 ✅, M5 ✅ |
 
 Development aids are packages outside the phases, depending on them
 one way like a phase: `cl-ansi-spec/inventory` (`src/inventory/`) surveys
@@ -203,7 +203,7 @@ has the export formats, their JSON Schema and versioning.
 | 1 Reader | done (M1) |
 | 2–3 Expander, semantic layer | done (M2): TeX below typesetting (`src/expand/`, `make expand`), plain TeX's format, the vocabulary and its observation (`src/semantic/`, `make events`); every chapter job runs and its events are checked (`tests/semantic/spec-jobs.lisp`, `make snapshots`) |
 | 4–5 Model, exports | done (M3): the builders of every area (`src/model/`), ids and resolved references, the build report; the whole spec builds, its report pinned and each job's model kept as a snapshot (`tests/model/whole-spec.lisp`, `tests/model-snapshots.sexp`); the JSON Schema and the reference doc generated from the declarations (`make generate`); the exports and the sample export (`make export`, `make sample`), valid against the schema, checked by an external validator in CI ([consuming](consuming.md)) |
-| 5 HTML site | M5 (`PLAN.md`): the package (`src/html/`, [site](site.md)): the emitter and its link records, site names and the page map, the renderer table (every node kind rendered), the site report, the page shell, the pages of every area, sources.html and defects.html; the whole site written by `make site` (`write-site`), every link checked and the site report pinned by the suite (`tests/html/whole-site.lisp`) |
+| 5 HTML site | done (M5): the package (`src/html/`, [site](site.md)): the emitter and its link records, site names and the page map, the renderer table (every node kind rendered), the site report, the page shell, the pages of every area, sources.html and defects.html; the whole site written by `make site` (`write-site`), every link checked and the site report pinned by the suite (`tests/html/whole-site.lisp`); deployed to GitHub Pages by `.github/workflows/pages.yml` after the Nu HTML Checker passes on every page ([site](site.md), "Deploy") |
 
 Related: [process](process.md) explains how work advances.
 [History](history/) records finished milestones.

@@ -26,7 +26,7 @@ a convention. In `AGENTS.md`, `PLAN.md`, `docs/*.md`, `docs/plan/<id>.md` and
 
 - every repository path in backticks exists. A path is a code span without
   spaces that starts with `docs/`, `src/`, `tests/`, `tools/`, `spec/`,
-  `patches/`, `.github/`, `.claude/`, `vendor/` or `schema/` (planned), and may end in
+  `patches/`, `.github/`, `.claude/`, `vendor/` or `schema/`, and may end in
   `:<line>` or `:<line>-<line>`. A glob (`*`) must match something.
   Placeholders (`<id>`, `…`) are not checked, and neither are bare file
   names, system names, export paths or command lines;
@@ -120,6 +120,10 @@ be merged before the next wave starts; a step may start as soon as its
   another phase (the semantic layer's vocabulary, the expander) that a
   wave step finds it needs: the step stops, reports it, and the
   coordinator lands it before or between waves.
+- **Reports.**  A step session's last act, a `send_message` to the
+  coordinator, can stop at a permission prompt nobody answers; the pull
+  request is the report.  The coordinator's checks look at the open
+  pull requests and their CI, not only for the message.
 - **Merging.**  A step's pull request merges after `make test` passes on
   it merged with the current `main`; the second of two conflicting
   steps merges `main` in and re-runs `make test`.  At a wave's gate the
