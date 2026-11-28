@@ -85,9 +85,9 @@ S-expressions with the spans left out, and the build report."
   :parent bnf
   (is equal '((:bnf-indirection :name "pattern"))
       (bnf-nodes (begin :indirection "pattern") (end :indirection)))
-  (is equal '((:angle-name :name "Newline"))
+  (is equal '((:angle-name :content ("Newline")))
       (bnf-nodes (begin :angle "Newline") (bnf-text "Newline") (end :angle))
-      "what the container shows is dropped")
+      "the content is what the macro drew inside its brackets")
   (is equal '((:bnf-caret))
       (bnf-nodes (begin :caret) (bnf-text "^") (end :caret)))
   (is equal '((:bnf-repeat-previous))

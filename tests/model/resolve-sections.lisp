@@ -93,6 +93,35 @@ label and to a label two nodes share."
       (is equal '(:section "X") (secref-target one))
       (false (secref-target two)))))
 
+(define-test resolve-sections-positions
+  :parent resolve-sections
+  ;; \\thissection names the innermost section, \\thenextfigure the first
+  ;; figure after it in its chapter; with none they are reported.
+  (flet ((make (kind) (model:make-node kind))
+         (section (id &rest children)
+           (model:make-node :section :id id :number "1.1" :level 1 :title '("S")
+                                     :children children)))
+    (let* ((this (make :this-section)) (inner (make :this-section))
+           (next (make :next-figure)) (late (make :next-figure)) (lost (make :next-figure))
+           (model (list (model:make-node
+                         :chapter :id "C1" :number "1" :title '("C")
+                         :children
+                         (list (section "A" (model:make-node :paragraph :content (list this next))
+                                        (section "B" (model:make-node :paragraph :content (list inner))))
+                               (model:make-node :figure :id "F1" :number "1-1" :caption '("x") :content '())
+                               (section "C" (model:make-node :paragraph :content (list late)))
+                               (model:make-node :figure :id "F2" :number "1-2" :caption '("x") :content '())))
+                        (model:make-node :chapter :id "C2" :number "2" :title '("C")
+                                         :children (list (section "D" (model:make-node :paragraph :content (list lost))))))))
+      (let ((problems (model:resolve-section-references model)))
+        (is equal '(:section "A") (secref-target this))
+        (is equal '(:section "B") (secref-target inner))
+        (is equal '(:figure "F1") (secref-target next))
+        (is equal '(:figure "F2") (secref-target late))
+        (false (secref-target lost))
+        (is = 1 (length problems))
+        (true (search "No figure follows" (model:problem-message (first problems))))))))
+
 (define-test resolve-sections-label-forms
   :parent resolve-sections
   (is equal "Abc" (model::secref-label-id "\\Abc"))
@@ -142,13 +171,14 @@ labels resolve through the :ALIASES of their nodes.")
 (defun secref-problem-label (problem)
   "The label a problem of the form `... has the label \"X\".' names."
   (let* ((message (model:problem-message problem))
-         (start (1+ (position #\" message))))
-    (subseq message start (position #\" message :start start))))
+         (open (position #\" message))
+         (start (and open (1+ open))))
+    (and start (subseq message start (position #\" message :start start)))))
 
 (define-test resolve-sections-whole-spec
   :parent resolve-sections
   (let* ((problems (secref-whole-problems))
-         (labels (mapcar #'secref-problem-label problems)))
+         (labels (remove nil (mapcar #'secref-problem-label problems))))
     (is equal (sort (copy-list (mapcar #'first *secref-unresolved*)) #'string<)
         (sort (remove-duplicates labels :test #'string=) #'string<))
     (loop for (label count) in *secref-unresolved*
@@ -158,6 +188,11 @@ labels resolve through the :ALIASES of their nodes.")
 (define-test resolve-sections-whole-spec-resolved
   :parent resolve-sections
   (secref-whole-problems)
+  ;; The words `this section' and `the next figure' all resolve.
+  (dolist (kind '(:this-section :next-figure))
+    (let ((nodes (whole-spec-all kind)))
+      (true (plusp (length nodes)))
+      (true (every #'secref-target nodes))))
   (let ((refs (append (whole-spec-all :section-ref) (whole-spec-all :figure-ref))))
     (true (> (count-if #'secref-target refs) 100))
     (is = (length (secref-whole-problems)) (count-if-not #'secref-target refs))

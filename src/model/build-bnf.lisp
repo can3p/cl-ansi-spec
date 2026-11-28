@@ -13,14 +13,14 @@
     (:parenthesized :bnf-parenthesized content)
     (:bracketed :bnf-bracketed content)
     (:required :bnf-required content)
-    (:interleave :bnf-interleave content))
+    (:interleave :bnf-interleave content)
+    (:angle :angle-name content))
   "The notation keys whose begin opens a container: (KEY NODE-KIND FIELD).
 Each is closed by the :END of its key, the way a macro with an argument
 or an opening and a closing macro (\\lbrac ... \\rbrac) reports it.")
 
 (defparameter *bnf-leaves*
   '((:caret :bnf-caret)
-    (:angle :angle-name :name)
     (:indirection :bnf-indirection :name))
   "The notation keys whose begin opens a container of a node without
 content: (KEY NODE-KIND [NAME-FIELD]), NAME-FIELD the field that holds
@@ -72,6 +72,17 @@ are there; an item left empty goes."
              (setf (node-field-value node 'content registry)
                    (strip-glyphs items opening closing)))))))
 
+(defun strip-angle-brackets (builder container)
+  "The ON-CLOSE function of \\ang: the node's content is what the macro
+drew between its angle brackets, two math nodes."
+  (let* ((node (container-node container))
+         (registry (builder-registry builder))
+         (items (node-field-value node 'content registry)))
+    (flet ((bracket-p (item) (and (typep item 'node) (eq (node-kind item) :math))))
+      (when (and items (bracket-p (first items))) (pop items))
+      (when (and items (bracket-p (car (last items)))) (setf items (butlast items))))
+    (setf (node-field-value node 'content registry) items)))
+
 (defun bnf-strip-opening-glyph (builder node)
   "Remove from the start of NODE's content the opening glyph of its
 kind's notation key (*BNF-GLYPHS*, by *BNF-CONTAINERS*), as
@@ -109,7 +120,9 @@ its items in FIELD."
         (open-container builder key span
                         :node (make-builder-node builder kind)
                         :field field
-                        :on-close (strip-notation-glyphs key)))))
+                        :on-close (if (eq key :angle)
+                                      #'strip-angle-brackets
+                                      (strip-notation-glyphs key))))))
 
 (defun bnf-leaf-handler (key kind name-field)
   "The handler of the :BEGIN of KEY: a container of a KIND node with no

@@ -71,9 +71,12 @@ unresolved too."
 (defun resolve-section-references (items &key (registry *registry*))
   "Resolve the :SECTION-REF and :FIGURE-REF nodes of ITEMS, a built
 model: a label \\X names the chapter or section whose id is X (a
-:SECTION-REF), or the figure whose id is X (a :FIGURE-REF).  Set each
+:SECTION-REF), or the figure whose id is X (a :FIGURE-REF); the
+:THIS-SECTION and :NEXT-FIGURE nodes are resolved by position
+(RESOLVE-POSITION-REFERENCES), their problems last.  Set each
 :TARGET found; return the problems, one :UNRESOLVED-REFERENCE for each
-reference with no target or with several, in document order."
+reference with no target or with several, in document order, then
+those of the position references."
   (let ((indexes (list (cons :chapter (secref-index items :chapter registry))
                        (cons :section (secref-index items :section registry))
                        (cons :figure (secref-index items :figure registry))))
@@ -93,6 +96,62 @@ reference with no target or with several, in document order."
                                registry))))
            (when problem (push problem problems))))
        items registry))
+    (nconc (nreverse problems)
+           (resolve-position-references items :registry registry))))
+
+;;; `this section' and `the next figure'
+
+(defun secref-walk-context (function items registry)
+  "Call FUNCTION with each node of ITEMS, in the order of WALK-NODES, and
+with the chapter and the innermost section it is in (NIL for none)."
+  (let ((chapter nil) (section nil))
+    (labels ((walk (value)
+               (typecase value
+                 (node
+                  (let ((outer-chapter chapter) (outer-section section))
+                    (case (node-kind value)
+                      (:chapter (setf chapter value section nil))
+                      (:section (setf section value)))
+                    (funcall function value chapter section)
+                    (dolist (field (node-fields (node-kind value) registry))
+                      (walk (node-field-value value field registry)))
+                    (setf chapter outer-chapter section outer-section)))
+                 (cons (mapc #'walk value)))))
+      (walk items))))
+
+(defun resolve-position-references (items &key (registry *registry*))
+  "Resolve the :THIS-SECTION and :NEXT-FIGURE nodes of ITEMS, a built
+model: \\thissection names the innermost section the words are in;
+\\thenextfigure the first figure after the words in the same chapter (the
+figure the text introduces follows it, as TeX's figure counter has it).
+Set each :TARGET found; return an :UNRESOLVED-REFERENCE problem for each
+that has none."
+  (let ((pending '()) (problems '()))
+    (flet ((problem (node control &rest arguments)
+             (push (make-problem :unresolved-reference (node-span node)
+                                 :message (apply #'format nil control arguments))
+                   problems))
+           (resolve (node kind target)
+             (setf (node-field-value node :target registry)
+                   (make-target kind (node-field-value target :id registry)))))
+      (flet ((no-figure (reference)
+               (problem reference "No figure follows the words `the next figure' in their chapter.")))
+        (secref-walk-context
+         (lambda (node chapter section)
+           (case (node-kind node)
+             (:this-section
+              (if section
+                  (resolve node :section section)
+                  (problem node "The words `this section' are not in a section.")))
+             (:next-figure (push (cons node chapter) pending))
+             (:figure
+              (loop for (reference . reference-chapter) in (reverse pending)
+                    do (if (eq reference-chapter chapter)
+                           (resolve reference :figure node)
+                           (no-figure reference)))
+              (setf pending '()))))
+         items registry)
+        (dolist (entry (reverse pending)) (no-figure (car entry)))))
     (nreverse problems)))
 
 ;;; Tables of contents and lists of figures
