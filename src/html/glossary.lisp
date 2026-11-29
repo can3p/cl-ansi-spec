@@ -26,7 +26,7 @@
 
 (defun glossary-label (alist key)
   "The label of KEY in ALIST."
-  (or (cdr (assoc key alist)) (error "No glossary label for ~S." key)))
+  (or (cdr (assoc key alist)) (site-fail "No glossary label for ~S." key)))
 
 (defun glossary-kind-class (key)
   "A class name for the enum value KEY."

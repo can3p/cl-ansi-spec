@@ -210,6 +210,12 @@ rendered unresolved; its message the build report's reason for it),
 them in order (`site-problem-kind`, `-node`, `-span`, `-page`,
 `-fragment`, `-message`), `site-report-counts` by kind.
 
+A fault of the site's own registries or documents is not a problem of the
+report but a `site-error` (`site-fail` signals it, with a message): a
+dead link in a guide, a label or text no table has, two pages at one
+path.  It stops the build.  Errors of the emitter are plain errors (a fault
+of the page kind's code), and `markdown-error` names a file and a line.
+
 ## The page shell
 
 `src/html/page.lisp`.  `(make-site document &key build-report commit)`
@@ -229,8 +235,9 @@ its `kbd` hint; the theme button `button.theme-toggle`, `hidden` until
 (`footer.site-footer`: links to defects, sources, about and the
 repository, the draft's revision and the build's commit linked to this
 repository).  `*page-navigation*` is the list of header entries, each
-(label-key page-kind . member-kinds): the link is `aria-current="page"` on the page
-of that kind and `aria-current="true"` on a member kind's pages; a new
+(label-key page-kind . member-kinds): the link is `aria-current="page"` on the one
+page it targets (the first of that kind: of the guides, the overview) and
+`aria-current="true"` on every other page of a member kind (the other guides); a new
 section of the site is one more entry and one label in
 `*navigation-labels*`; a page that does not exist must not be listed
 (the link check fails the build).  `(page-file page directory)` is the
@@ -286,7 +293,8 @@ every renderer (their ratchets are empty).
 - **The home page.**  The document page (`index.html`, layout `home`):
   `header.hero` (the revision and commit as a badge, the headline, the
   lede, the buttons "Read the standard" to the chapter grid and "Use the
-  data" to the export's manifest, and `div.hero-card` counting the
+  data" to data.html (found in the page map, so it never dangles when
+  `data/` is not written), and `div.hero-card` counting the
   sections, dictionary entries, glossary entries and index entries of the
   model), the grid of numbered chapters (`ol.chapter-grid`, from the
   model), the contents table and the cover blocks.
@@ -573,7 +581,8 @@ document's page.  A new document is one line of the registry.
 is a link between their pages (a fragment is kept); any other relative path
 is the file's page on GitHub at the build's commit
 (`*project-repository*`, `main` when it is unknown) by `docs-resolve-href`;
-a link that leaves the repository is an error.  Paths in backticks are not
+a link that leaves the repository is a `site-error`, a link to the
+repository's root (`.`, `./`, `../..`) is the repository.  Paths in backticks are not
 links.  A document names only paths that exist (`docs/process.md`, "Docs
 name what exists"; the check reads `docs/guide/*.md` too).
 
@@ -596,7 +605,9 @@ The text is written by the function `*markdown-code-renderer*` holds, of
 (emitter text language), plain escaped text by default: the highlighter
 plugs in there.  In a `lisp-repl` block a line that starts with the prompt
 `CL-USER> ` gets the prompt in `span.repl-prompt` and the rest of the line
-goes to the renderer as `lisp`; the other lines are results, plain.
+goes to the renderer as `lisp`; an indented line that follows it (or
+another such line) goes on with its form and goes there too; the other lines
+are results, plain.
 
 **The guide's examples are tested.**  `check-lisp-guide`
 (`tests/export/lisp-guide.lisp`), called by the whole-spec export test with
@@ -609,7 +620,8 @@ standard syntax, pretty-printed) to the lines that follow.  A change to the
 export that changes an answer shown in the guide fails the suite until the
 guide is updated.
 
-**data.html.**  Page kind `:data` (path `*data-page-path*`, header link
+**data.html.**  Page kind `:data` (path `*data-page-path*`, files under `*site-data-directory*`, built with
+`site-data-path`; header link
 "Data", the text layout): what is published under `data/`, one section for
 the whole export, the sample, the schema and the patches, each with a line
 on what it is (`*data-texts*`) and, when `write-site` wrote `data/`, a table

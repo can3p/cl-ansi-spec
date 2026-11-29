@@ -157,7 +157,8 @@ second part of a title with a number after it."
 source and the issues marked in it."
   (let* ((node (page-node page))
          (ids (entry-part-ids (entry-parts node)))
-         (issues (entry-issue-names node)))
+         (issues (entry-issue-names node))
+         (source (render-span-text node)))
     (when ids
       (emit-element emitter :p '(:class "rail-heading") (navigation-label :on-this-page))
       (structure-rail-links (loop for (part . id) in ids
@@ -166,10 +167,10 @@ source and the issues marked in it."
                             emitter))
     (emit-element emitter :p '(:class "rail-heading") (navigation-label :this-entry))
     (with-element (emitter :ul :class "rail-facts")
-      (when (render-span-text node)
+      (when source
         (with-element (emitter :li :class "rail-source")
           (emit-text emitter (format nil "~A " (navigation-label :source)))
-          (emit-element emitter :code '() (render-span-text node))))
+          (emit-element emitter :code '() source)))
       (dolist (issue issues)
         (with-element (emitter :li :class "rail-issue")
           (emit-text emitter (format nil "~A " (navigation-label :issue)))

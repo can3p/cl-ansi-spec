@@ -10,9 +10,6 @@
 
 (in-package #:cl-ansi-spec/tests)
 
-(defparameter *lisp-guide-file* "docs/guide/lisp.md"
-  "The guide whose examples are checked.")
-
 (defparameter *lisp-guide-export-directory* "#p\"build/export/\""
   "The text of the guide's examples that names the export's directory.")
 
@@ -21,9 +18,7 @@
 
 (defun lisp-guide-blocks ()
   "The fenced blocks of the guide, each (INFO TEXT)."
-  (html:markdown-code-blocks
-   (html:read-markdown-file (asdf:system-relative-pathname "cl-ansi-spec" *lisp-guide-file*)
-                            :file *lisp-guide-file*)))
+  (html:markdown-code-blocks (html:guide-document (html:guide-entry :lisp))))
 
 (defun lisp-guide-block-kind (info)
   "The kind of a block of INFO: :LISP (evaluated), :REPL (checked) or NIL
@@ -55,10 +50,9 @@ after a prompt and the lines that follow it up to the next prompt."
 
 (defun lisp-guide-printed (value package)
   "VALUE as the guide prints it: PRIN1, standard syntax, pretty."
-  (let ((*package* package))
-    (with-standard-io-syntax
-      (let ((*package* package) (*print-pretty* t))
-        (prin1-to-string value)))))
+  (with-standard-io-syntax
+    (let ((*package* package) (*print-pretty* t))
+      (prin1-to-string value))))
 
 (defun lisp-guide-substitute (text directory)
   "TEXT with the guide's export directory replaced by DIRECTORY."

@@ -116,10 +116,12 @@ assistive technology."
         (emit-open emitter tag attributes)
         (emit-close emitter tag)))))
 
-(defun page-nav-state (page target-kind members)
-  "\"page\" when PAGE is the page of TARGET-KIND, \"true\" when it is one
-of the MEMBERS kinds, else NIL: the value of aria-current."
-  (cond ((eq (page-kind page) target-kind) "page")
+(defun page-nav-state (page target members)
+  "\"page\" when PAGE is TARGET, the page a navigation link points to,
+\"true\" when PAGE is of one of the MEMBERS kinds, else NIL: the value of
+aria-current.  Of several pages of one kind only the target is the
+current page."
+  (cond ((eq page target) "page")
         ((member (page-kind page) members) "true")))
 
 (defun page-header (emitter page)
@@ -140,7 +142,7 @@ search link and the theme button."
                   do (with-element (emitter :li)
                        (emit-element emitter :a
                                      (list :href (href-to target page)
-                                           :aria-current (page-nav-state page kind members))
+                                           :aria-current (page-nav-state page target members))
                                      (navigation-label key))))))
         (with-element (emitter :a :class "search-open" :href (href-to index page))
           (page-icon emitter :search)

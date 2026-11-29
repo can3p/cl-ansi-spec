@@ -60,6 +60,10 @@ b</p>" (format nil "<!-- hidden~%-->~%~%a~%b"))
                     "snake_case and 2 * 3 < 4 & \\ftype <parent-id>")
   (markdown-test-is "<p><code>a `b` c</code> <code>x</code></p>"
                     "`` a `b` c `` `x`")
+  ;; A single delimiter is not closed by half of a strong one.
+  (markdown-test-is "<p><em>a <strong>b</strong> c</em></p>" "*a **b** c*")
+  (markdown-test-is "<p><em>a <strong>b</strong> c</em></p>" "_a __b__ c_")
+  (markdown-test-is "<p><strong>a</strong> <em>b</em></p>" "**a** *b*")
   (markdown-test-is "<p>a<br>b</p>" (format nil "a  ~%b"))
   (markdown-test-is "<p>*not* `this section'</p>" "\\*not\\* `this section'")
   (markdown-test-is "<p><a href=\"https://x.org/\">see <code>y</code></a> [z]</p>"
@@ -85,7 +89,10 @@ b</p>" (format nil "<!-- hidden~%-->~%~%a~%b"))
     (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp\"><b>lisp:x</b></code></pre>"
                       (format nil "```lisp~%x~%```"))
     (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp-repl\"><span class=\"repl-prompt\">CL-USER&gt;</span> <b>lisp:(f)</b><span class=\"tok-result\">ok</span></code></pre>"
-                      (format nil "```lisp-repl~%CL-USER> (f)~%ok~%```"))))
+                      (format nil "```lisp-repl~%CL-USER> (f)~%ok~%```"))
+    ;; An indented line after input goes on with its form: input, not a result.
+    (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp-repl\"><span class=\"repl-prompt\">CL-USER&gt;</span> <b>lisp:(f</b><b>lisp:  1)</b><span class=\"tok-result\">2</span></code></pre>"
+                      (format nil "```lisp-repl~%CL-USER> (f~%  1)~%2~%```"))))
 
 (define-test markdown-errors
   :parent markdown
@@ -122,15 +129,22 @@ b</p>" (format nil "<!-- hidden~%-->~%~%a~%b"))
         (resolve "../../src/html/emit.lisp" "docs/guide/json.md"))
     (is string= "https://example.org/a" (resolve "https://example.org/a" "docs/guide/json.md"))
     (is string= "#top" (resolve "#top" "docs/guide/json.md"))
-    (fail (resolve "../../../x" "docs/guide/json.md"))))
+    (is string= "https://github.com/can3p/cl-ansi-spec" (resolve "../.." "docs/guide/json.md"))
+    (is string= "https://github.com/can3p/cl-ansi-spec" (resolve "./" "README.md"))
+    (is string= "https://github.com/can3p/cl-ansi-spec#a" (resolve ".#a" "README.md"))
+    (fail (resolve "../../../x" "docs/guide/json.md") 'html:site-error)))
+
+(define-test markdown-list-lines
+  :parent markdown
+  :description "The blank lines inside a list item keep their line numbers."
+  (is string= "t.md:5: unsupported: raw HTML"
+      (markdown-test-error (format nil "- a~%~%  b~%~%  <div>"))))
 
 (define-test docs-registered-in-subset
   :parent markdown
   :description "Every registered document is in the subset, and its first heading is its title."
   (loop for (key . plist) in html:*guide-pages*
-        do (let ((document (html:read-markdown-file
-                            (asdf:system-relative-pathname "cl-ansi-spec" (getf plist :source))
-                            :file (getf plist :source))))
+        do (let ((document (html:guide-document plist)))
              (is equal (getf plist :title) (third (first (html:markdown-document-headings document)))
                  "~A" key)
              (is = 1 (first (first (html:markdown-document-headings document))))
@@ -152,6 +166,9 @@ b</p>" (format nil "<!-- hidden~%-->~%~%a~%b"))
                                "<a href=\"lisp.html\">Use it from Common Lisp</a>"
                                "<a href=\"overview.html\" aria-current=\"page\">Guides</a>"
                                "<aside class=\"rail\""))
+    ;; Another guide is a page of the Guides section, not its link's page.
+    (true (shell-test-contains lisp "<a href=\"overview.html\" aria-current=\"true\">Guides</a>"))
+    (false (search "aria-current=\"page\">Guides" lisp))
     (true (shell-test-contains lisp "<pre class=\"code-block\"><code class=\"language-lisp-repl\">"
                                "<span class=\"repl-prompt\">CL-USER&gt;</span>"))
     (true (shell-test-contains data "<body class=\"page-data layout-text\">"

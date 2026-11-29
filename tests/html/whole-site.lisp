@@ -18,6 +18,12 @@
   "The site report's counts by kind for the whole model (a ratchet: a
 change that lowers one re-pins it, one that raises it fails).")
 
+(defparameter *whole-site-search-index-limit* 2000000
+  "The most bytes search.json may hold: it lists every symbol, section and
+term once and was about 0.2 MB when the limit was set, so the limit,
+ten times that, catches a runaway list of records, not growth of the
+standard.")
+
 (defparameter *whole-site-seconds* 60
   "The budget for writing every page, beyond the model's build.")
 
@@ -77,7 +83,7 @@ are found, no record repeats, every URL resolves, the file is compact."
   (let* ((file (merge-pathnames html:*search-index-path* directory))
          (records (html:search-records site)))
     (true (probe-file file))
-    (true (< (with-open-file (stream file) (file-length stream)) 2000000))
+    (true (< (with-open-file (stream file) (file-length stream)) *whole-site-search-index-limit*))
     (is equal '(:symbol "mapcar" "Function" "14 Conses" "entries/mapc.html")
         (find "mapcar" records :key #'second :test #'string=))
     (true (find :glossary records :key #'first))

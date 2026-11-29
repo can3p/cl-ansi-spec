@@ -72,7 +72,7 @@ system.  Injective, and SITE-NAME-ID reverses it."
                   (pages-utf-8-string (nreverse octets)))
               (error () nil))))
     (unless (and id (string= (site-name id) name))
-      (error "~S is not a site name." name))
+      (site-fail "~S is not a site name." name))
     id))
 
 ;;; Pages and the page map
@@ -145,7 +145,16 @@ rail lists no h3, a :RAIL-DEPTH.  The page's label is its key.")
 
 (defun guide-entry (key)
   "The plist of the documentation page KEY of *GUIDE-PAGES*."
-  (or (cdr (assoc key *guide-pages*)) (error "No documentation page ~S." key)))
+  (or (cdr (assoc key *guide-pages*)) (site-fail "No documentation page ~S." key)))
+
+(defparameter *site-data-directory* "data/"
+  "The directory of the site, relative to its root, that holds the
+published data: the exports, the schema and the patches.")
+
+(defun site-data-path (&rest parts)
+  "The site path of the file under *SITE-DATA-DIRECTORY* named by PARTS,
+joined with slashes."
+  (format nil "~A~{~A~^/~}" *site-data-directory* parts))
 
 (defparameter *data-page-path* "data.html"
   "The path of the page that lists the downloadable data.")
@@ -153,7 +162,7 @@ rail lists no h3, a :RAIL-DEPTH.  The page's label is its key.")
 (defun pages-add-page (map page)
   "Add PAGE to MAP.  Two pages at one path is a fault of the page map."
   (when (gethash (page-path page) (page-map-by-path map))
-    (error "Two pages at ~A." (page-path page)))
+    (site-fail "Two pages at ~A." (page-path page)))
   (setf (page-map page) map
         (gethash (page-path page) (page-map-by-path map)) page)
   (push page (page-map-pages map))

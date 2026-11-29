@@ -41,15 +41,12 @@
   (text "" :type string :read-only t))
 
 (defun md-blank-p (line)
+  "True when the MD-LINE holds nothing but spaces and tabs."
   (every (lambda (char) (member char '(#\Space #\Tab))) (md-line-text line)))
 
 (defun md-indent (text)
   "The number of leading spaces of TEXT."
   (or (position #\Space text :test-not #'char=) (length text)))
-
-(defun md-prefix-p (prefix text &optional (start 0))
-  (let ((end (+ start (length prefix))))
-    (and (<= end (length text)) (string= prefix text :start2 start :end2 end))))
 
 (defun md-split-lines (string)
   "The lines of STRING as MD-LINEs, numbered from 1."
@@ -62,7 +59,7 @@
 (defun md-fence-info (text)
   "The info string of TEXT when it opens a fenced block (``` at column 0),
 \"\" when it has none; NIL when TEXT is not a fence."
-  (and (md-prefix-p "```" text)
+  (and (uiop:string-prefix-p "```" text)
        (let ((info (string-trim " " (subseq text 3))))
          (when (find #\` info)
            (markdown-fail "unsupported: a code span opening a line with three backticks"))
@@ -93,17 +90,20 @@ list item, else NIL."
                   content (subseq text content)))))))
 
 (defun md-thematic-break-p (text)
+  "True when TEXT is a thematic break: three or more of one of - * _ =
+\(and nothing else, spaces apart)."
   (let ((trimmed (string-trim " " text)))
     (and (>= (length trimmed) 3)
          (member (char trimmed 0) '(#\- #\* #\_ #\=))
          (every (lambda (char) (char= char (char trimmed 0))) trimmed))))
 
 (defun md-table-row-p (text)
-  (md-prefix-p "|" text))
+  "True when TEXT is a row of a table: it starts with a pipe."
+  (uiop:string-prefix-p "|" text))
 
 (defun md-block-start-p (text)
   "True when TEXT starts a block that may interrupt a paragraph."
-  (or (md-fence-info text) (md-heading-parts text) (md-prefix-p ">" text)
+  (or (md-fence-info text) (md-heading-parts text) (uiop:string-prefix-p ">" text)
       (md-list-marker text) (md-table-row-p text)))
 
 (defun md-check-line (text first)
@@ -112,7 +112,7 @@ a construct outside the subset."
   (cond ((md-thematic-break-p text) (markdown-fail "unsupported: thematic break or setext heading"))
         ((and first (>= (md-indent text) 4))
          (markdown-fail "unsupported: indented code block"))
-        ((and first (md-prefix-p "<" text) (md-html-start-p text 0))
+        ((and first (uiop:string-prefix-p "<" text) (md-html-start-p text 0))
          (markdown-fail "unsupported: raw HTML"))))
 
 ;;; Inlines
@@ -152,7 +152,13 @@ non-space; for _ also followed by a non-alphanumeric."
                       (let ((end (md-skip-code string i)))
                         (setf i (or end (1+ i)))))
                      ((and (char= char #\\) (< (1+ i) (length string))) (incf i 2))
-                     ((and (md-prefix-p delimiter string i)
+                     ;; A run of two or more is strong emphasis, never the
+                     ;; closer of a single delimiter.
+                     ((and (= length 1) (char= char (char delimiter 0))
+                           (< (1+ i) (length string)) (char= (char string (1+ i)) char))
+                      (setf i (or (position char string :start i :test-not #'char=)
+                                  (length string))))
+                     ((and (uiop:string-prefix-p delimiter (subseq string i))
                            (> i start)
                            (not (member (char string (1- i)) '(#\Space #\Newline)))
                            (or (char= (char delimiter 0) #\*)
@@ -239,7 +245,7 @@ a tag of *MD-HTML-TAGS*) or an autolink."
                                  (setf body (subseq body 1 (1- (length body)))))
                                (add (list :code body))
                                (setf i end))))))
-                   ((and (member char '(#\* #\_)) (md-prefix-p (make-string 2 :initial-element char) string i)
+                   ((and (member char '(#\* #\_)) (uiop:string-prefix-p (make-string 2 :initial-element char) (subseq string i))
                          (< (+ i 2) length) (char/= (char string (+ i 2)) #\Space)
                          (or (char= char #\*) (word-start-p))
                          (md-find-closer string (+ i 2) (make-string 2 :initial-element char)))
@@ -282,7 +288,7 @@ a tag of *MD-HTML-TAGS*) or an autolink."
 does not split."
   (let ((cells '()) (cell (make-string-output-stream)) (i 0)
         (text (string-trim " " text)))
-    (when (md-prefix-p "|" text) (incf i))
+    (when (uiop:string-prefix-p "|" text) (incf i))
     (loop while (< i (length text))
           do (let ((char (char text i)))
                (cond ((char= char #\`)
@@ -335,31 +341,31 @@ row TEXT, or :NONE when TEXT is not one."
             (unless (and rest indent (= indent base-indent) (eq (and item-ordered t) (and ordered t)))
               (return))
             (let ((body (list (md-line (md-line-number head) text)))
-                  (remaining (rest rest)) (pending-blank 0))
+                  (remaining (rest rest)) (pending '()))
               (loop
                 (let ((line (first remaining)))
                   (cond ((null line) (return))
-                        ((md-blank-p line) (incf pending-blank) (pop remaining))
+                        ((md-blank-p line) (push line pending) (pop remaining))
                         ((>= (md-indent (md-line-text line)) content)
-                         (dotimes (n pending-blank) (push (md-line 0 "") body))
-                         (when (plusp pending-blank) (setf tight nil))
-                         (setf pending-blank 0)
+                         (dolist (blank (reverse pending))
+                           (push (md-line (md-line-number blank) "") body))
+                         (when pending (setf tight nil))
+                         (setf pending '())
                          (push (first (md-strip (list line) content)) body)
                          (pop remaining))
-                        ((and (zerop pending-blank)
+                        ((and (null pending)
                               (not (md-block-start-p (md-line-text line))))
                          ;; A lazy continuation of the item's paragraph.
                          (push (md-line (md-line-number line) (string-left-trim " " (md-line-text line)))
                                body)
                          (pop remaining))
                         (t (return)))))
-              (when (plusp pending-blank)
+              (when pending
                 (let ((next (first remaining)))
                   (if (and next (md-list-marker (md-line-text next))
                            (= (md-indent (md-line-text next)) base-indent))
                       (setf tight nil)
-                      (setf remaining (append (loop repeat pending-blank collect (md-line 0 ""))
-                                              remaining)))))
+                      (setf remaining (append (reverse pending) remaining)))))
               (let ((blocks (md-parse-blocks (nreverse body))))
                 (push blocks items))
               (setf rest remaining)))))
@@ -374,7 +380,7 @@ row TEXT, or :NONE when TEXT is not one."
                     (*markdown-line* (md-line-number line)))
                (cond
                  ((md-blank-p line))
-                 ((md-prefix-p "<!--" text)
+                 ((uiop:string-prefix-p "<!--" text)
                   (loop until (or (search "-->" (md-line-text line))
                                   (null lines))
                         do (setf line (pop lines)))
@@ -392,16 +398,16 @@ row TEXT, or :NONE when TEXT is not one."
                  ((md-heading-parts text)
                   (multiple-value-bind (level title) (md-heading-parts text)
                     (push (list :heading level (md-parse-inlines title) nil) blocks)))
-                 ((md-prefix-p ">" text)
+                 ((uiop:string-prefix-p ">" text)
                   (let ((quoted (list line)))
-                    (loop while (and lines (md-prefix-p ">" (md-line-text (first lines))))
+                    (loop while (and lines (uiop:string-prefix-p ">" (md-line-text (first lines))))
                           do (push (pop lines) quoted))
                     (push (list :quote
                                 (md-parse-blocks
                                  (mapcar (lambda (l)
                                            (let ((s (md-line-text l)))
                                              (md-line (md-line-number l)
-                                                      (subseq s (if (md-prefix-p "> " s) 2 1)))))
+                                                      (subseq s (if (uiop:string-prefix-p "> " s) 2 1)))))
                                          (nreverse quoted))))
                           blocks)))
                  ((and (md-table-row-p text) lines
@@ -428,7 +434,7 @@ row TEXT, or :NONE when TEXT is not one."
                     (setf lines rest)))
                  (t
                   (md-check-line text t)
-                  (when (and (md-prefix-p "[" text) (search "]:" text))
+                  (when (and (uiop:string-prefix-p "[" text) (search "]:" text))
                     (markdown-fail "unsupported: link reference definition"))
                   (let ((paragraph (list (string-left-trim " " text))))
                     (loop while (and lines (not (md-blank-p (first lines)))
@@ -544,18 +550,24 @@ info string) as pre.code-block."
       (with-element (emitter :code :class (and (plusp (length language))
                                                (format nil "language-~A" language)))
         (if (string= language "lisp-repl")
-            (loop for (line . more) on (uiop:split-string text :separator '(#\Newline))
-                  do (if (md-prefix-p *markdown-repl-prompt* line)
-                         (progn
-                           (emit-element emitter :span '(:class "repl-prompt")
-                                         (string-right-trim " " *markdown-repl-prompt*))
-                           (emit-text emitter " ")
-                           (funcall renderer emitter (subseq line (length *markdown-repl-prompt*))
-                                    "lisp"))
-                         (if (plusp (length line))
-                             (emit-element emitter :span '(:class "tok-result") line)
-                             (emit-text emitter line)))
-                     (when more (emit-text emitter (string #\Newline))))
+            ;; IN-INPUT: the previous line was input, so an indented line
+            ;; goes on with its form; output or a blank line ends it.
+            (let ((in-input nil))
+              (loop for (line . more) on (uiop:split-string text :separator '(#\Newline))
+                    do (cond ((uiop:string-prefix-p *markdown-repl-prompt* line)
+                              (setf in-input t)
+                              (emit-element emitter :span '(:class "repl-prompt")
+                                            (string-right-trim " " *markdown-repl-prompt*))
+                              (emit-text emitter " ")
+                              (funcall renderer emitter
+                                       (subseq line (length *markdown-repl-prompt*)) "lisp"))
+                             ((and in-input (plusp (length line)) (char= (char line 0) #\Space))
+                              (funcall renderer emitter line "lisp"))
+                             (t (setf in-input nil)
+                                (if (plusp (length line))
+                                    (emit-element emitter :span '(:class "tok-result") line)
+                                    (emit-text emitter line))))
+                       (when more (emit-text emitter (string #\Newline)))))
             (funcall renderer emitter text language))))))
 
 (defun markdown-emit-inlines (emitter inlines)

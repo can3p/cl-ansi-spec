@@ -75,12 +75,12 @@ two buttons and the headings of the chapters and the contents.")
 (defun home-text (key)
   "The text KEY of *HOME-TEXT*."
   (or (getf *home-text* key)
-      (error "No home text ~S." key)))
+      (site-fail "No home text ~S." key)))
 
 (defun navigation-label (key)
   "The label of KEY in *NAVIGATION-LABELS*."
   (or (cdr (assoc key *navigation-labels*))
-      (error "No label for ~S." key)))
+      (site-fail "No label for ~S." key)))
 
 (defparameter *entry-kind-labels*
   '((:function . "Function")
@@ -106,7 +106,7 @@ two buttons and the headings of the chapters and the contents.")
 (defun entry-kind-label (kind)
   "The label of the entry kind KIND, as the sources write it."
   (or (cdr (assoc kind *entry-kind-labels*))
-      (error "No label for the entry kind ~S." kind)))
+      (site-fail "No label for the entry kind ~S." kind)))
 
 (defparameter *project-repository* "https://github.com/can3p/cl-ansi-spec"
   "This repository, which builds the site: sources.html links its
@@ -131,7 +131,7 @@ code.")
 (defun provenance-fact (key)
   "The fact KEY of *PROVENANCE*."
   (or (getf *provenance* key)
-      (error "No provenance fact ~S." key)))
+      (site-fail "No provenance fact ~S." key)))
 
 (defparameter *about-text*
   '(("This site presents the text of the " (:strong "ANSI Common Lisp draft standard")

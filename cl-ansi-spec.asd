@@ -157,7 +157,9 @@ Lisp draft standard (dpANS3)."
                              (:module "assets"
                               :components ((:static-file "site.css")
                                            (:static-file "filter.js")
-                                           (:static-file "search.js"))))))
+                                           (:static-file "search.js")
+                                           (:static-file "sidebar.js")
+                                           (:static-file "theme.js"))))))
   :in-order-to ((test-op (test-op "cl-ansi-spec/tests"))))
 
 (defsystem "cl-ansi-spec/tests"

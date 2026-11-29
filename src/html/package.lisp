@@ -33,7 +33,7 @@
    #:*site-problem-kinds* #:site-report #:make-site-report #:site-report-problems
    #:site-problem #:site-problem-kind #:site-problem-node #:site-problem-span
    #:site-problem-page #:site-problem-fragment #:site-problem-message
-   #:note-site-problem #:site-report-counts
+   #:note-site-problem #:site-report-counts #:site-error #:site-error-message #:site-fail
    ;; Site paths, the page map, page kinds and links (pages.lisp)
    #:site-name #:site-name-id
    #:page #:make-page #:page-path #:page-kind #:page-node #:page-label #:page-items #:page-map
@@ -74,6 +74,6 @@
    #:read-markdown #:read-markdown-file #:markdown-code-blocks #:markdown-emit
    #:markdown-emit-blocks #:markdown-inline-text #:docs-resolve-href
    #:*markdown-code-renderer* #:*markdown-link-resolver*
-   #:*guide-pages* #:guide-entry #:*data-page-path* #:*data-texts*
+   #:*guide-pages* #:guide-entry #:guide-document #:*data-page-path* #:*site-data-directory* #:site-data-path #:*data-texts*
    ;; The whole site (site.lisp)
    #:*site-data-files* #:write-site))

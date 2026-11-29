@@ -7,6 +7,20 @@
 
 (in-package #:cl-ansi-spec/html)
 
+(define-condition site-error (error)
+  ((message :initarg :message :reader site-error-message))
+  (:report (lambda (condition stream)
+             (write-string (site-error-message condition) stream)))
+  (:documentation "A broken invariant of the site, which stops the build: a
+dead link in a documentation page, a missing label or text, two pages at
+one path.  Unlike a site problem (SITE-PROBLEM), which the page shows
+and the defects page lists, it is a fault of the site's own code or
+registries, not of the standard's text."))
+
+(defun site-fail (format &rest arguments)
+  "Signal a SITE-ERROR with the message FORMAT applied to ARGUMENTS."
+  (error 'site-error :message (apply #'format nil format arguments)))
+
 (defparameter *site-problem-kinds*
   '((:unresolved-reference "A reference whose target is unresolved,
 rendered as its text, not as a link; its message is the build report's

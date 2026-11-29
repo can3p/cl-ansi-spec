@@ -23,7 +23,7 @@
 (defun defects-label (key)
   "The label of KEY in *DEFECTS-LABELS*."
   (or (cdr (assoc key *defects-labels*))
-      (error "No defects label for ~S." key)))
+      (site-fail "No defects label for ~S." key)))
 
 (defparameter *defects-introduction*
   "Every problem met while the model was built from the sources and the

@@ -10,13 +10,15 @@
 
 ;;; The tokenizer
 
+(defun highlight-whitespace-p (char)
+  "True when CHAR is whitespace to the highlighter: a space, tab, newline,
+return, page or no-break space."
+  (member char '(#\Space #\Tab #\Newline #\Return #\Page #\No-break_space)))
+
 (defun highlight-delimiter-p (char)
   "True when CHAR ends an atom."
   (or (member char '(#\( #\) #\" #\' #\` #\, #\;))
-      (member char '(#\Space #\Tab #\Newline #\Return #\Page #\No-break_space))))
-
-(defun highlight-whitespace-p (char)
-  (member char '(#\Space #\Tab #\Newline #\Return #\Page #\No-break_space)))
+      (highlight-whitespace-p char)))
 
 (defun highlight-number-p (atom)
   "True when the string ATOM reads as a number: an integer, a decimal
@@ -183,6 +185,8 @@ EMITTER writes, or NIL: no page, no such entry or no place for it."
 plain text, or a link of class tok-std to its entry; a space is text.")
 
 (defun highlight-emit-token (token emitter)
+  "Write TOKEN, a (KIND . TEXT): in the span of its class, as a link for a
+symbol the standard defines, else as plain text."
   (destructuring-bind (kind . text) token
     (let ((class (cdr (assoc kind *highlight-classes*)))
           (href (and (eq kind :symbol) (highlight-entry-href text emitter))))

@@ -307,6 +307,12 @@ a count for each of *HOME-COUNTS*."
                  (emit-element emitter :dt '() label)
                  (emit-element emitter :dd '() (format nil "~:D" count)))))))
 
+(defun structure-data-href (emitter)
+  "The link of the hero's data button: the data page, which the page map
+always has (the files under data/ may not be written)."
+  (let ((page (emitter-page emitter)))
+    (href-to (find-page (page-map page) :data) page)))
+
 (defun structure-hero (node emitter)
   "Write the hero of the home page: the revision, the headline, the lede,
 the two buttons and the card of what the model holds."
@@ -325,7 +331,7 @@ the two buttons and the card of what the model holds."
           (emit-element emitter :a (list :class "button button-primary" :href "#chapters")
                         (home-text :read))
           (emit-element emitter :a (list :class "button"
-                                         :href (page-url emitter "data/export/manifest.json"))
+                                         :href (structure-data-href emitter))
                         (home-text :data))))
       (structure-hero-card node emitter))))
 

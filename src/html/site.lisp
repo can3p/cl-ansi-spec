@@ -10,7 +10,8 @@
 (in-package #:cl-ansi-spec/html)
 
 (defparameter *site-data-files*
-  '("data/export/manifest.json" "data/sample/manifest.json" "data/schema/model.schema.json")
+  (list (site-data-path "export" "manifest.json") (site-data-path "sample" "manifest.json")
+        (site-data-path "schema" "model.schema.json"))
   "The files of data/ that pages link (about.html), besides the patches.")
 
 (defun site-source-file (path)
@@ -68,10 +69,10 @@ assets/fonts/ under the site's DIRECTORY."
 export, the JSON Schema and a verbatim copy of every patch file.  Return
 what was written, for data.html: a plist of :EXPORT, :SAMPLE and :PATCHES
 (each a list of (SITE-PATH . SIZE)) and :SCHEMA (one such list)."
-  (let ((data (merge-pathnames "data/" directory))
+  (let ((data (merge-pathnames *site-data-directory* directory))
         (document (site-document site)))
     (flet ((rows (prefix records)
-             (mapcar (lambda (path) (site-file-row directory (format nil "data/~A/~A" prefix path)))
+             (mapcar (lambda (path) (site-file-row directory (site-data-path prefix path)))
                      (cons "manifest.json" (mapcar #'car records)))))
       (let ((export (rows "export"
                           (exports:write-whole-export document (site-build-report site)
@@ -80,12 +81,12 @@ what was written, for data.html: a plist of :EXPORT, :SAMPLE and :PATCHES
             (sample (rows "sample"
                           (exports:write-sample-export document (merge-pathnames "sample/" data)
                                                        :commit (or (site-commit site) "unknown")))))
-        (site-copy (exports:schema-pathname) directory "data/schema/model.schema.json")
+        (site-copy (exports:schema-pathname) directory (site-data-path "schema" "model.schema.json"))
         (dolist (name (site-patch-names))
           (site-copy (merge-pathnames name (patch:patch-directory)) directory
                      (sources-patch-path name)))
         (list :export export :sample sample
-              :schema (list (site-file-row directory "data/schema/model.schema.json"))
+              :schema (list (site-file-row directory (site-data-path "schema" "model.schema.json")))
               :patches (mapcar (lambda (name) (site-file-row directory (sources-patch-path name)))
                                (site-patch-names)))))))
 
