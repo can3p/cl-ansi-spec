@@ -33,7 +33,8 @@ reader against without downloading the whole standard.
   glossary term or an entry. A reference the build could not resolve has a
   `target` of `null` and is listed in `report.json`.
 - Ids come from the sources, never from numbering: a dictionary entry's id is
-  its first name, a chapter's its TeX label.
+  derived from its first name (made unique where two entries share one), a
+  chapter's is its TeX label.
 - A field without a value is omitted, never `null` or an empty array, except
   `target`.
 

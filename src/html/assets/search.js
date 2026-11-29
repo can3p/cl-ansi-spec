@@ -131,11 +131,11 @@
     bar.appendChild(element("kbd", "search-key", "esc"));
 
     var tablist = element("div", "search-tabs");
-    tablist.setAttribute("role", "tablist");
+    tablist.setAttribute("role", "group");
+    tablist.setAttribute("aria-label", "Kind of result");
     var tabButtons = TABS.map(function (t) {
       var b = element("button", "search-tab", t.label);
       b.type = "button";
-      b.setAttribute("role", "tab");
       b.addEventListener("click", function () { selectTab(t); input.focus(); });
       tablist.appendChild(b);
       return b;
@@ -189,7 +189,7 @@
   function selectTab(t) {
     tab = t;
     ui.tabButtons.forEach(function (b, i) {
-      b.setAttribute("aria-selected", TABS[i] === t ? "true" : "false");
+      b.setAttribute("aria-pressed", TABS[i] === t ? "true" : "false");
     });
     refresh();
   }

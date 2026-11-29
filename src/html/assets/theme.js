@@ -36,9 +36,11 @@
       return;
     }
     button.hidden = false;
+    button.setAttribute("aria-pressed", current() === "dark" ? "true" : "false");
     button.addEventListener("click", function () {
       var next = current() === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
+      button.setAttribute("aria-pressed", next === "dark" ? "true" : "false");
       try {
         window.localStorage.setItem("theme", next);
       } catch (error) {

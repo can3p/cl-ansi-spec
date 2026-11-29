@@ -75,7 +75,7 @@
   --fg-prose: #23262d;
   --fg-soft: #3c414c;
   --muted: #4a4f5a;
-  --faint: #8a8f98;
+  --faint: #6b717c;
   --rule: #e6e7eb;
   --rule-soft: #f0f1f3;
   --rule-strong: #d6d8de;
@@ -854,6 +854,50 @@ pre.code-block .arrow { color: var(--faint); }
 
 @media print {
   .site-header, .sidebar, .rail, .index-filter, .site-footer, .siblings, .breadcrumbs { display: none; }
+  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --fg: #16181d;
+    --fg-prose: #23262d;
+    --fg-soft: #3c414c;
+    --muted: #4a4f5a;
+    --faint: #6b717c;
+    --rule: #e6e7eb;
+    --rule-soft: #f0f1f3;
+    --rule-strong: #d6d8de;
+    --surface: #fbfbfc;
+    --surface-2: #f6f7f9;
+    --accent: #2747c9;
+    --accent-strong: #1b3399;
+    --accent-soft: #eef1fc;
+    --accent-line: #b9c3ee;
+    --ink-button: #16181d;
+    --ink-button-fg: #ffffff;
+    --code-bg: #f1f2f5;
+    --defect-bg: #fff0e0;
+    --defect-fg: #8a3b00;
+    --mark: #fff2a8;
+    --issue: #9a6a12;
+    --issue-bg: #fdf3dc;
+    --issue-line: #f0c36d;
+    --tok-paren: #9aa0ab;
+    --tok-string: #12804f;
+    --tok-comment: #6b7280;
+    --tok-keyword: #9333c9;
+    --tok-number: #b45309;
+    --tok-quote: #c2410c;
+    --tok-result: #12804f;
+    --kind-function: #2747c9;
+    --kind-function-bg: #eef1fc;
+    --kind-macro: #9333c9;
+    --kind-macro-bg: #f4ecfb;
+    --kind-variable: #12804f;
+    --kind-variable-bg: #e8f6ef;
+    --kind-type: #9a6a12;
+    --kind-type-bg: #fdf3dc;
+    --kind-other: #4a4f5a;
+    --kind-other-bg: #f1f2f5;
+  }
   body { background: #fff; color: #000; }
 }
 
@@ -917,7 +961,7 @@ pre.code-block .arrow { color: var(--faint); }
   cursor: pointer;
 }
 .search-tab:hover { color: var(--fg); }
-.search-tab[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-strong); }
+.search-tab[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-strong); }
 .search-status { padding: 0.5rem 1.125rem 0; color: var(--faint); font-size: 0.8125rem; }
 .search-results { flex: 1; min-height: 0; overflow-y: auto; padding: 0.5rem; }
 .search-results[hidden] { display: none; }

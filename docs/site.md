@@ -564,9 +564,7 @@ user-facing documents of the repository are pages of the site, in the
 document's key (the page's label), `:path` (`guide/<name>.html`),
 `:source` (the repository file), `:title` (its first heading; a test
 checks it), `:group` (`:guides` or `:reference`, the sidebar's two
-headings) and optionally `:rail-depth`.  Today: `docs/guide/overview.md`,
-`docs/guide/lisp.md`, `docs/guide/json.md`, `docs/consuming.md` and the
-generated `docs/model-reference.md`.  Page kind `:guide`: the sidebar lists
+headings) and optionally `:rail-depth`.  Page kind `:guide`: the sidebar lists
 the registry by group, the page is the document, the rail lists its
 headings of level 2 and 3.  The header's "Guides" link is the first
 document's page.  A new document is one line of the registry.
