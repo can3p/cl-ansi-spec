@@ -90,27 +90,95 @@ lambda-list, preceded by a space; nothing for NIL."
 
 ;;; Parts and entries
 
+(defvar *entry-part-ids* nil
+  "While an entry is rendered, an alist from each of its parts to the
+fragment of its section, so that the rail's links reach it.")
+
+(defun entry-part-slug (title)
+  "The fragment of a part titled TITLE: \"part-\", then the words in
+lower case joined by hyphens."
+  (format nil "part-~{~A~^-~}"
+          (loop for word in (uiop:split-string (string-downcase title) :separator " ")
+                when (plusp (length word))
+                  collect (remove-if-not #'alphanumericp word))))
+
+(defun entry-part-ids (parts)
+  "An alist from each of PARTS to its fragment: its title's slug, the
+second part of a title with a number after it."
+  (let ((seen (make-hash-table :test 'equal)))
+    (loop for part in parts
+          for slug = (entry-part-slug (node-field-value part :title))
+          for count = (incf (gethash slug seen 0))
+          collect (cons part (if (= count 1) slug (format nil "~A-~D" slug count))))))
+
 (define-renderer :part (node emitter)
-  (with-element (emitter :section :class "part")
-    (emit-element emitter :h2 '() (node-field-value node :title))
-    (when (node-field-value node :none)
-      (emit-element emitter :p '(:class "none") (navigation-label :none)))
-    (render-field node :content emitter)))
+  (let ((title (node-field-value node :title)))
+    (with-element (emitter :section :class (list "part" (entry-part-slug title))
+                                    :id (cdr (assoc node *entry-part-ids*)))
+      (emit-element emitter :h2 '() title)
+      (when (node-field-value node :none)
+        (emit-element emitter :p '(:class "none") (navigation-label :none)))
+      (render-field node :content emitter))))
 
 (define-renderer :dictionary-entry (node emitter)
   (let ((attributes (placed-attributes node emitter))
-        (kind (node-field-value node :entry-kind)))
+        (kind (node-field-value node :entry-kind))
+        (*entry-part-ids* (entry-part-ids (entry-parts node))))
     (with-element (emitter :article :class "entry" :id (getf attributes :id)
                                     :data-src (getf attributes :data-src))
+      (when kind
+        (with-element (emitter :p :class (list "entry-kind" (format nil "kind-~(~A~)" kind)))
+          (emit-element emitter :span '(:class "kind-badge") (entry-kind-label kind))))
       (with-element (emitter :h1)
         (loop for (name . more) on (node-field-value node :names)
               do (emit-element emitter :span '(:class "name") name)
-                 (when more (emit-text emitter ", "))))
-      (when kind
-        (emit-element emitter :p '(:class "entry-kind") (entry-kind-label kind)))
+                 (when more (emit-element emitter :span '(:class "name-separator") ", "))))
       (render-field node :content emitter)
       (render-field node :parts emitter))))
 
+;;; The rail of an entry
+
+(defun entry-parts (node)
+  "The parts of the entry NODE, as nodes."
+  (remove-if-not (lambda (part) (and (typep part 'node) (eq (node-kind part) :part)))
+                 (node-field-value node :parts)))
+
+(defun entry-issue-names (node)
+  "The names of the issues marked in the entry NODE, each once, in order."
+  (let ((names '()))
+    (model:walk-nodes (lambda (inner)
+                        (when (eq (node-kind inner) :issue-start)
+                          (pushnew (node-field-value inner :name) names :test #'string=)))
+                      node)
+    (nreverse names)))
+
+(defun entry-rail (page emitter)
+  "Write the rail of the entry PAGE: links to its parts, then the entry's
+source and the issues marked in it."
+  (let* ((node (page-node page))
+         (ids (entry-part-ids (entry-parts node)))
+         (issues (entry-issue-names node))
+         (source (render-span-text node)))
+    (when ids
+      (emit-element emitter :p '(:class "rail-heading") (navigation-label :on-this-page))
+      (structure-rail-links (loop for (part . id) in ids
+                                  collect (cons (format nil "#~A" id)
+                                                (node-field-value part :title)))
+                            emitter))
+    (emit-element emitter :p '(:class "rail-heading") (navigation-label :this-entry))
+    (with-element (emitter :ul :class "rail-facts")
+      (when source
+        (with-element (emitter :li :class "rail-source")
+          (emit-text emitter (format nil "~A " (navigation-label :source)))
+          (emit-element emitter :code '() source)))
+      (dolist (issue issues)
+        (with-element (emitter :li :class "rail-issue")
+          (emit-text emitter (format nil "~A " (navigation-label :issue)))
+          (emit-element emitter :code '() issue))))))
+
 (define-page-kind :dictionary-entry (page emitter)
-  (render (page-node page) emitter)
-  (structure-sibling-links page emitter))
+  (with-doc-layout (emitter :sidebar (structure-sidebar page emitter)
+                            :rail (entry-rail page emitter))
+    (structure-breadcrumbs page emitter)
+    (render (page-node page) emitter)
+    (structure-sibling-links page emitter)))

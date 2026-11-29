@@ -30,7 +30,8 @@ problems it noted."
   :parent blocks
   :description "The lines exactly: blank lines and leading spaces kept, no
 newline after the last line, no line break the emitter adds inside the pre."
-  (is string= (format nil "<pre class=\"code-block\"><code> (let ((x 1))~%~%   x &amp; y</code></pre>~%")
+  (is string= (format nil "<pre class=\"code-block\"><code> <span class=\"tok-paren\">(</span>let ~
+<span class=\"tok-paren\">((</span>x <span class=\"tok-number\">1</span><span class=\"tok-paren\">))</span>~%~%   x &amp; y</code></pre>~%")
       (blocks-test-html
        (blocks-test-node :code-block
                          :lines (list (blocks-test-node :code-line :content '(" (let ((x 1))"))

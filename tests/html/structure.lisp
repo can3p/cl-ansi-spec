@@ -64,7 +64,7 @@ not exist yet, so links into them are not checked here."
   :parent structure
   (let* ((site (structure-test-site))
          (text (structure-test-page-text site "index.html")))
-    (true (search "<h1>ANSI Common Lisp draft standard (dpANS3)</h1>" text))
+    (true (search "<h1>The Common Lisp standard, readable and machine-readable.</h1>" text))
     (true (search "<h2>Contents</h2>" text))
     (true (search "<ol class=\"contents\">" text))
     (true (search "<a href=\"chapters/one.html\"><span class=\"number\">1</span> <span class=\"title\">First</span></a>" text)
@@ -86,7 +86,7 @@ not exist yet, so links into them are not checked here."
     (true (search "<a href=\"../sections/b.html\">" text))
     (false (search "deep" text))
     ;; Its sibling chapter is next, and there is no previous one.
-    (true (search "<a rel=\"next\" href=\"two.html\">→ 2 Second</a>" text))
+    (true (search "<a rel=\"next\" href=\"two.html\"><span class=\"sibling-direction\">Next →</span><span class=\"sibling-title\">2 Second</span></a>" text))
     (false (search "rel=\"prev\"" text))))
 
 (define-test structure-section-page
@@ -101,13 +101,18 @@ not exist yet, so links into them are not checked here."
     (true (search "<h2><span class=\"number\">1.1.1</span>" alpha))
     (true (search "<a href=\"#sec-a_2F1\">" alpha))
     (true (search "deep" alpha))
-    (true (search "<a rel=\"next\" href=\"b.html\">→ 1.2 Beta</a>" alpha))
+    (true (search "<a rel=\"next\" href=\"b.html\"><span class=\"sibling-direction\">Next →</span><span class=\"sibling-title\">1.2 Beta</span></a>" alpha))
     ;; A dictionary section lists its entries, which have pages of their own.
-    (true (search "section level-1 dictionary" beta))
+    ;; The documentation layout: the chapter's sidebar with the page marked, the breadcrumbs.
+    (true (search "<aside class=\"sidebar\"" beta))
+    (true (search "<a href=\"b.html\" aria-current=\"page\">1.2 Beta</a>" beta))
+    (true (search "<a href=\"../entries/e1.html\" class=\"entry-link\">e1</a>" beta))
+    (true (search "<nav class=\"breadcrumbs\"" beta))
+    (true (search "<section class=\"section level-1 dictionary\"" beta))
     (true (search "<ul class=\"entry-list\">" beta))
     (true (search "<a href=\"../entries/e1.html\">e1</a> <span class=\"entry-kind\">Function</span>" beta))
     (true (search "<a href=\"../entries/e2.html\">e2, e3</a> <span class=\"entry-kind\">Macro</span>" beta))
-    (true (search "<a rel=\"prev\" href=\"a.html\">← 1.1 Alpha</a>" beta))
+    (true (search "<a rel=\"prev\" href=\"a.html\"><span class=\"sibling-direction\">← Previous</span><span class=\"sibling-title\">1.1 Alpha</span></a>" beta))
     (structure-test-write-all site)
     (is equal (quote ()) (structure-test-own-link-problems site))))
 

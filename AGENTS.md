@@ -30,6 +30,8 @@
 * `spec/tex/` — pristine dpANS3 TeX sources. Never edit; see `spec/PROVENANCE.md`.
 * `vendor/plain/` — Knuth's `plain.tex` and `hyphen.tex`, unmodified (their
   licence requires it). Never edit; see `vendor/PROVENANCE.md`.
+* `vendor/fonts/` — the site's fonts (Inter, Source Serif 4, JetBrains Mono),
+  unmodified, with their OFL licences; same provenance file.
 * `patches/` — independent, numbered patches applied on top of `spec/tex/`.
 * `src/` — the `cl-ansi-spec` system. `tests/` — `cl-ansi-spec/tests` (Parachute).
   One directory per phase package (`src/tex/`, `src/expand/`,
@@ -39,7 +41,9 @@
 * `tools/` — command-line tools, written in Lisp; `make` is only a thin wrapper.
 * `docs/` — `architecture.md` (start here), `process.md`, topic docs (`reader`, `events`,
   `vocabulary`, `tex-fidelity`, `model`, `exports`, `site`), `plan/<id>.md`
-  (running milestone), `history/` (finished milestones; not read by default).
+  (running milestone), `history/` (finished milestones; not read by default),
+  `guide/` (user guides, rendered as pages of the site with
+  `docs/consuming.md` and `docs/model-reference.md`).
 * `.deps/` — git-ignored checkouts of the dependencies pinned in `tools/deps.sexp`.
 
 # Commands
@@ -102,7 +106,8 @@
   broken link, which alone fails it (`docs/site.md`, "The whole site").
 * `make clean` — remove `build/`. `make distclean` — also remove `.deps/`.
 * `(cd spec/tex && sha256sum -c --quiet ../SHA256SUMS)` and
-  `(cd vendor/plain && sha256sum -c --quiet ../SHA256SUMS)` — verify pristine
+  `(cd vendor/plain && sha256sum -c --quiet ../SHA256SUMS)` and
+  `(cd vendor/fonts && sha256sum -c --quiet ../fonts.SHA256SUMS)` — verify pristine
   sources (also run in CI; `make test` checks both file lists against them).
 
 # Process

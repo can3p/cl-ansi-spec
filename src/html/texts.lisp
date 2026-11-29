@@ -12,26 +12,75 @@
   "The site's name: the title of its first page and of every page's
 header.")
 
+(defparameter *site-name* "cl-ansi-spec"
+  "The short name of the site beside the logo mark in the header.")
+
 (defparameter *navigation-labels*
-  '((:contents . "Contents")
+  '((:standard . "Standard")
+    (:contents . "Contents")
     (:glossary . "Glossary")
     (:index . "Index")
     (:sources . "Sources")
     (:defects . "Defects")
     (:about . "About")
+    (:guides . "Guides")
+    (:data . "Data")
+    (:reference . "Reference")
+    (:github . "GitHub")
     (:index-other . "Other")
     (:revision . "Revision")
     (:commit . "commit")
     (:unknown . "unknown")
-    (:none . "None."))
-  "The site's short labels, by key: the header's navigation, the index
-page of the entries that do not begin with a letter, the footer's
-words; :NONE is the sources' word for a part they leave empty.")
+    (:none . "None.")
+    (:site . "Site")
+    (:search . "Search symbols…")
+    (:search-key . "⌘K")
+    (:toggle-theme . "Toggle dark mode")
+    (:skip . "Skip to the content")
+    (:breadcrumb . "Breadcrumb")
+    (:chapter-menu . "In this chapter")
+    (:on-this-page . "On this page")
+    (:this-entry . "This entry")
+    (:source . "Source")
+    (:previous . "Previous")
+    (:next . "Next")
+    (:chapters . "Chapters")
+    (:issue . "issue")
+    (:issue-starts . "The text marked as issue ~A starts here")
+    (:issue-ends . "The text marked as issue ~A ends here"))
+  "The site's short labels, by key: the header's navigation (a page's
+entry is a key of *PAGE-NAVIGATION*), the shell's controls and landmarks,
+the footer's words, the words of the previous/next cards and the issue
+marks; :NONE is the sources' word for a part they leave empty.")
+
+(defparameter *home-text*
+  '(:headline "The Common Lisp standard, readable and machine-readable."
+    :lede "The draft ANSI Common Lisp standard (dpANS3), parsed from its original TeX sources into a semantic model: every chapter, dictionary entry and glossary term. Read it here, or load the same model into your own tools as JSON or S-expressions."
+    :read "Read the standard"
+    :data "Use the data"
+    :model "What the model holds"
+    :chapters "Chapters"
+    :chapters-note "Every chapter of the draft, numbered as the sources number it."
+    :contents "Contents")
+  "The words of the home page, by key: the hero's headline and lede, its
+two buttons and the headings of the chapters and the contents.")
+
+(defparameter *home-counts*
+  '((:section . "Sections")
+    (:dictionary-entry . "Dictionary entries")
+    (:glossary-entry . "Glossary entries")
+    (:index-entry . "Index entries"))
+  "The node kinds the hero's card counts in the model, each with its label.")
+
+(defun home-text (key)
+  "The text KEY of *HOME-TEXT*."
+  (or (getf *home-text* key)
+      (site-fail "No home text ~S." key)))
 
 (defun navigation-label (key)
   "The label of KEY in *NAVIGATION-LABELS*."
   (or (cdr (assoc key *navigation-labels*))
-      (error "No label for ~S." key)))
+      (site-fail "No label for ~S." key)))
 
 (defparameter *entry-kind-labels*
   '((:function . "Function")
@@ -57,7 +106,7 @@ words; :NONE is the sources' word for a part they leave empty.")
 (defun entry-kind-label (kind)
   "The label of the entry kind KIND, as the sources write it."
   (or (cdr (assoc kind *entry-kind-labels*))
-      (error "No label for the entry kind ~S." kind)))
+      (site-fail "No label for the entry kind ~S." kind)))
 
 (defparameter *project-repository* "https://github.com/can3p/cl-ansi-spec"
   "This repository, which builds the site: sources.html links its
@@ -82,7 +131,7 @@ code.")
 (defun provenance-fact (key)
   "The fact KEY of *PROVENANCE*."
   (or (getf *provenance* key)
-      (error "No provenance fact ~S." key)))
+      (site-fail "No provenance fact ~S." key)))
 
 (defparameter *about-text*
   '(("This site presents the text of the " (:strong "ANSI Common Lisp draft standard")

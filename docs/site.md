@@ -20,6 +20,7 @@ for it.  Package `cl-ansi-spec/html` (`src/html/`, tests `tests/html/`).
 | `src/html/math.lisp` | math as MathML | [Math](#math) |
 | `src/html/index.lisp`, `src/html/assets/` | the index pages, the stylesheet and the script | [Index and style](#index-and-style) |
 | `src/html/sources.lisp`, `src/html/defects.lisp` | sources.html, defects.html | [Sources and defects](#sources-and-defects) |
+| `src/html/markdown.lisp`, `src/html/docs.lisp` | the Markdown reader, the documentation pages, data.html | [Documentation pages](#documentation-pages) |
 | `src/html/site.lisp`, `tools/site.lisp` | `write-site`, `make site` | [The whole site](#the-whole-site) |
 
 ## Rules
@@ -117,14 +118,15 @@ and the pages of no node: `glossary/index.html` (its items the group
 pages), `index/index.html` (its items the index group pages), one
 `index/<letter>.html` per letter some index entry's text begins with
 (case ignored) and `index/other.html` for the rest (the items of each:
-its `:index-entry` nodes, in document order), `about.html`,
+its `:index-entry` nodes, in document order), the documentation pages
+(`guide/*.html`) and `data.html` ([Documentation pages](#documentation-pages)), `about.html`,
 `sources.html`, `defects.html`.  `page-map-pages` gives them in the
 order they are written: the node pages in document order, then the
 glossary's and the index's pages, about, sources, and defects last.
 
 A `page` has a `page-path`, a `page-kind` (the node's kind, or
-`:glossary-index`, `:index-index`, `:index-group`, `:about`, `:sources`,
-`:defects`), a `page-node`, a `page-label` (an index group's letter, NIL
+`:glossary-index`, `:index-index`, `:index-group`, `:guide`, `:data`,
+`:about`, `:sources`, `:defects`), a `page-node`, a `page-label` (an index group's letter, NIL
 for the rest), `page-items` and `page-map`.  `(find-page map kind)`
 gives the first page of a kind, `(page-at map path)` the page at a
 path, `(page-of node map)` the page any node is rendered on (its own, or
@@ -208,6 +210,12 @@ rendered unresolved; its message the build report's reason for it),
 them in order (`site-problem-kind`, `-node`, `-span`, `-page`,
 `-fragment`, `-message`), `site-report-counts` by kind.
 
+A fault of the site's own registries or documents is not a problem of the
+report but a `site-error` (`site-fail` signals it, with a message): a
+dead link in a guide, a label or text no table has, two pages at one
+path.  It stops the build.  Errors of the emitter are plain errors (a fault
+of the page kind's code), and `markdown-error` names a file and a line.
+
 ## The page shell
 
 `src/html/page.lisp`.  `(make-site document &key build-report commit)`
@@ -215,23 +223,54 @@ makes what one build shares: the document, the build report, the
 commit, the page map, the site report (`site-site-report`) and the link
 records (`site-records`).  `(write-page page site stream)` writes a page
 through the shell (`with-page-shell`): the head (charset, viewport,
-`<title>` from `page-title`, the stylesheet and the script of
-`*page-assets*`, `assets/site.css` and `assets/filter.js`, both from
-`src/html/assets/`), the header (the site's title and the navigation:
-Contents, Glossary, Index, Sources, Defects, the current page marked
-`aria-current`), `main` with the page kind's content, and the footer
-(the draft's revision, the build's commit linked to this repository,
-About).  `(page-file page directory)` is the page's pathname under the
-site's directory.  The page kind `:about` is defined here; its text is
-`*about-text*`.
+`<title>` from `page-title`, then the stylesheet and the scripts of
+`*page-assets*`, all from `src/html/assets/`: `site.css`; `theme.js`,
+loaded without `defer` so that a stored theme shows at first paint, as
+`*page-blocking-scripts*` says; `filter.js`; `sidebar.js`), a skip link,
+the header (`header.site-header`: the logo mark and `*site-name*` as
+`a.site-title`; `nav.site-nav` from `*page-navigation*`; the search link
+`a.search-open` to the index page, for a later script to intercept, with
+its `kbd` hint; the theme button `button.theme-toggle`, `hidden` until
+`theme.js` runs), `main` with the page kind's content, and the footer
+(`footer.site-footer`: links to defects, sources, about and the
+repository, the draft's revision and the build's commit linked to this
+repository).  `*page-navigation*` is the list of header entries, each
+(label-key page-kind . member-kinds): the link is `aria-current="page"` on the one
+page it targets (the first of that kind: of the guides, the overview) and
+`aria-current="true"` on every other page of a member kind (the other guides); a new
+section of the site is one more entry and one label in
+`*navigation-labels*`; a page that does not exist must not be listed
+(the link check fails the build).  `(page-file page directory)` is the
+page's pathname under the site's directory.  The page kind `:about` is
+defined here; its text is `*about-text*`.
+
+**Layouts.**  The body has the classes `page-<kind>` and
+`layout-<home|doc|text>`, from `*page-layouts*` (`page-layout`; a kind
+not listed is `:text`, one column of 48rem).  A kind in the `:doc`
+layout writes its content with `(with-doc-layout (emitter :sidebar form
+:rail form) body)`: `div.layout` holding `aside.sidebar`,
+`div.layout-main` (the page) and `aside.rail` (empty, so hidden, when
+its form writes nothing).  On wide screens the sidebar and the rail are
+sticky columns; under 68rem the rail is hidden, under 52rem the
+sidebar goes below the page.  Chapters, level-1 sections and entries
+use `structure-sidebar` (the chapter's contents link, its sections, and
+under each dictionary section's heading its entries, the page's own
+marked `aria-current="page"`), `structure-breadcrumbs` and
+`structure-sibling-links`.  The theme is a `data-theme` attribute of the
+root element, set by `theme.js` (stored in `localStorage`, every access
+guarded); the stylesheet follows `prefers-color-scheme` when the
+attribute is absent.
 
 ## Labels and texts
 
 `src/html/texts.lisp` holds every word of the site that is not the
-model's: `*site-title*`; the navigation and footer labels
-(`navigation-label`: Contents, Glossary, Index, Sources, Defects, About,
-"Other" for the index page of the rest, "None." for a part the sources
-leave empty); the label of each entry kind, the `\ftype` text the
+model's: `*site-title*` and `*site-name*` (beside the logo); the navigation, shell and
+footer labels (`navigation-label`: Standard, Contents, Glossary, Index,
+Sources, Defects, About, the search link's words, the landmarks' names,
+Previous and Next, the issue marks' titles, "Other" for the index page
+of the rest, "None." for a part the sources leave empty); the words of
+the home page (`home-text`: headline, lede, the two buttons, the
+headings; `*home-counts*`, the node kinds its card counts); the label of each entry kind, the `\ftype` text the
 sources give it (`entry-kind-label`, "Standard Generic Function";
 `tests/html/page.lisp` checks each is a `\ftype` of `spec/tex/`); the
 facts of `spec/PROVENANCE.md` that `sources.html` states
@@ -251,8 +290,15 @@ every renderer (their ratchets are empty).
   class="title"`); the page's own node is the `h1`, a section below it
   one level down per `:level` (`h2` … `h5`).  No word is added ("Chapter"
   is not in the sources' headings, only the number).
-- **Contents.**  The document page (`index.html`) holds the cover blocks
-  and the contents table: an `ol class="contents"` of the front matter
+- **The home page.**  The document page (`index.html`, layout `home`):
+  `header.hero` (the revision and commit as a badge, the headline, the
+  lede, the buttons "Read the standard" to the chapter grid and "Use the
+  data" to data.html (found in the page map, so it never dangles when
+  `data/` is not written), and `div.hero-card` counting the
+  sections, dictionary entries, glossary entries and index entries of the
+  model), the grid of numbered chapters (`ol.chapter-grid`, from the
+  model), the contents table and the cover blocks.
+- **Contents.**  The contents table is an `ol class="contents"` of the front matter
   and chapters, each with its level-1 sections.  A chapter page renders
   the blocks before its first section and lists its level-1 sections (their
   pages); a level-1 section page renders the section whole, every
@@ -264,16 +310,26 @@ every renderer (their ratchets are empty).
   its section) is likewise a link to that page (`ul class="page-list"`,
   named by the page's title), never rendered twice.
 - **Previous and next.**  A chapter, a level-1 section and an entry link
-  (`nav class="siblings"`, `rel="prev"` / `rel="next"`, an arrow and the
-  sibling page's title) to the siblings before and after it: chapters
+  (`nav class="siblings"`: two cards `a rel="prev"` / `a rel="next"`, each a
+  `span.sibling-direction` (arrow, "Previous" / "Next") and a
+  `span.sibling-title`, the sibling page's title) to the siblings before and after it: chapters
   (front matter first), a chapter's level-1 sections, a dictionary
   section's entries.
-- **Entries.**  `article class="entry"`: the `h1` holds each name (`span
-  class="name"`, joined by commas), then the entry kind by its label
-  (`p class="entry-kind"`), the content before the first part, and the
-  parts in order: `section class="part"`, the title as `h2`, "None."
+- **Entries.**  `article class="entry"`: the entry kind by its label (`p
+  class="entry-kind kind-<kind>"` around `span.kind-badge`), the `h1`
+  holding each name (`span class="name"`, separated by
+  `span.name-separator`), the content before the first part, and the
+  parts in order: `section class="part part-<title slug>"` with the id
+  `part-<slug>` (a repeated title gets `-2`; the rail links it), the title as `h2`, "None."
   (`p class="none"`) for a part the sources leave empty, then its
   content (a part that says None may still have some).
+- **The rail of an entry** lists its parts (`#part-…`), then "This entry":
+  the source span and the issues marked in it.  The sidebar of a page
+  lists the chapter's sections and dictionary entries; breadcrumbs are
+  Standard, the chapter and, for an entry, its dictionary section.
+- **Issue marks.**  `issue-start` is a `span.issue-marker` reading
+  "issue NAME", `issue-end` a small arrow; both carry `data-issue` and a
+  title naming the issue.
 - **Signatures** read as the sources set them (`\Defun` and its kin,
   `setup-document.tex`): one `div class="syntax-line"` per name, so a
   multi-name signature is one line each, sharing lambda list and values.
@@ -289,6 +345,7 @@ every renderer (their ratchets are empty).
   constant, as the sources set both alike).  A type: `(name syntax)`,
   its syntax inlines (their line breaks `:bnf-break`) as the BNF renderers render them
   ("Blocks").
+  A BNF one-or-more writes its `+` once (the content holds it).
   `\DefunMultiAccessorWithValues` gives an operator and a setf
   signature, two adjacent blocks; the rule between the two columns is
   not kept.
@@ -302,6 +359,25 @@ kind of the three areas; markup by meaning, no inline style.
   the lines exactly as the model holds them, joined by one newline, a
   blank line kept, nothing added after the last (the emitter writes no
   line break inside a `pre`).
+- **Highlighting** (`src/html/highlight.lisp`).  Every code block is
+  tokenized as Lisp at build time, no JavaScript; code blocks carry no
+  language marker, so the tokenizer is total (never an error, the token
+  texts always concatenate to the text) and non-Lisp text merely gets
+  fewer spans.  `(lisp-tokens string &optional state)` gives the tokens
+  `(kind . text)` and the state at the end (NIL, `:string`, or the depth
+  of an open `#| |#`).  Spans: `tok-paren` (a run of parentheses),
+  `tok-string` (strings and `#\x` characters), `tok-comment` (`;` and
+  `#| |#`), `tok-keyword` (`:test`, `&rest`), `tok-number`, `tok-quote`
+  (`'` `` ` `` `,` `,@` `#'`); a symbol is plain text, or, when its
+  lower-cased name is a name of a dictionary entry, `<a class="tok-std">`
+  to that entry (`href-to`, so link-checked like any other).  The state
+  flows from line to line (a multi-line string or comment), and across an
+  inline node, which is rendered as always and breaks the token it
+  stands in.  After an evaluates-to arrow (`:evaluates-to`,
+  `:may-evaluate-to`, `:does-not-evaluate-to`) the rest of the line is
+  rendered untokenized in a `span.tok-result`.
+  `(highlight-lisp-string string emitter)` writes a plain string (a
+  fenced Markdown block) the same way inside the caller's `pre`/`code`.
 - **Item list** `<ul class="item-list">`; an item is `<li class="item">`
   with its label in `span.item-label` (absent when the item has none)
   and its blocks in `div.item-body`.  A `ul` admits only `li`, so what
@@ -465,21 +541,94 @@ the number of entries of each.  The pages' own words are in
 the site report comes from these pages.
 
 `src/html/assets/site.css`, copied verbatim, is the site's one stylesheet:
-colours as custom properties on `:root`, redefined under
-`prefers-color-scheme: dark`; a column of 46rem; a phone layout under
-36rem; tables, `pre` and display math scroll inside their own box; no
-inline style anywhere.  It styles the classes the renderers use by
-meaning (`term-ref`, `param`, `unresolved`, `unrendered`,
-`display-math`, `eqno`, `commit`, the shell's and the index's), `:target`
-and the elements (`details`, `table`, `figure`, `blockquote`) directly.
-A class a renderer adds that the sheet does not know is unstyled, not an
-error.
+`@font-face` for Inter (UI), Source Serif 4 (prose) and JetBrains Mono
+(code, entry names) from `assets/fonts/` (copied by `write-site` from
+`vendor/fonts/`, `vendor/PROVENANCE.md`; `font-display: swap`); colours
+as custom properties on `:root`, redefined under `prefers-color-scheme:
+dark` (unless `data-theme="light"`) and under `data-theme="dark"`;
+layouts above; tables, `pre` and display math scroll inside their own
+box; no inline style anywhere.  Kind badges are coloured by entry kind,
+the signature lines of an entry join into one card, See Also references
+are chips.  The code tokens of the highlighter are styled as
+`pre.code-block` spans `tok-paren`, `tok-string`, `tok-comment`,
+`tok-keyword`, `tok-number`, `tok-quote`, `tok-symbol`, `tok-result` and
+`a.tok-std` (a standard symbol linked to its entry).  It styles the
+classes the renderers use by meaning, `:target` and the elements
+directly.  A class a renderer adds that the sheet does not know is
+unstyled, not an error.
 
 `src/html/assets/filter.js`, loaded on every page, does nothing off the
 index group pages.  There it shows the filter form (`form.index-filter`,
 written `hidden`, so the site works without JavaScript) and hides each
 `li.index-term` whose `data-term` does not begin with the typed prefix,
 case ignored (a term is matched from its first character, punctuation included); an empty result shows the form's `data-empty` text.
+
+## Documentation pages
+
+(`src/html/markdown.lisp`, `src/html/docs.lisp`; tests
+`tests/html/markdown.lisp`, `tests/export/lisp-guide.lisp`.)  The
+user-facing documents of the repository are pages of the site, in the
+`:doc` layout.  `*guide-pages*` (`pages.lisp`) is the one registry: each
+document's key (the page's label), `:path` (`guide/<name>.html`),
+`:source` (the repository file), `:title` (its first heading; a test
+checks it), `:group` (`:guides` or `:reference`, the sidebar's two
+headings) and optionally `:rail-depth`.  Page kind `:guide`: the sidebar lists
+the registry by group, the page is the document, the rail lists its
+headings of level 2 and 3.  The header's "Guides" link is the first
+document's page.  A new document is one line of the registry.
+
+**Links.**  A relative link of a document to another registered document
+is a link between their pages (a fragment is kept); any other relative path
+is the file's page on GitHub at the build's commit
+(`*project-repository*`, `main` when it is unknown) by `docs-resolve-href`;
+a link that leaves the repository is a `site-error`, a link to the
+repository's root (`.`, `./`, `../..`) is the repository.  Paths in backticks are not
+links.  A document names only paths that exist (`docs/process.md`, "Docs
+name what exists"; the check reads `docs/guide/*.md` too).
+
+**The Markdown subset.**  `read-markdown` reads: ATX headings (each gets an
+id, the heading's words as a slug, `-2` for a repeat), paragraphs (a line
+ending in two spaces is a `<br>`), bullet and numbered lists, nested, with
+lazy continuation lines (tight lists write no `p`), blockquotes, fenced
+code blocks with an info string, pipe tables with alignment, comments
+`<!-- -->` (dropped, as in the generated reference's first line); inline code
+(with several backticks), `**bold**`, `*em*`, `_em_`, `[text](url)` and
+backslash escapes.  A backtick without a partner is text.  Anything else
+is a `markdown-error` naming the file and the line, so the documents stay
+in the subset: raw HTML (the tags of `*md-html-tags*`, comments of inline
+text, autolinks; other `<word>` is text), images, reference links and
+their definitions, thematic breaks, setext headings, indented code.
+`markdown-emit` writes the AST through the emitter.
+
+**Code blocks.**  A fenced block is `pre.code-block > code.language-<info>`.
+The text is written by the function `*markdown-code-renderer*` holds, of
+(emitter text language), plain escaped text by default: the highlighter
+plugs in there.  In a `lisp-repl` block a line that starts with the prompt
+`CL-USER> ` gets the prompt in `span.repl-prompt` and the rest of the line
+goes to the renderer as `lisp`; an indented line that follows it (or
+another such line) goes on with its form and goes there too; the other lines
+are results, plain.
+
+**The guide's examples are tested.**  `check-lisp-guide`
+(`tests/export/lisp-guide.lisp`), called by the whole-spec export test with
+the directory of the export it has written (so no second whole build),
+evaluates the `lisp` blocks of `docs/guide/lisp.md` in a fresh package
+(blocks whose info string has `excerpt`, and `sh`, `text`, are skipped),
+then each `CL-USER>` line of its `lisp-repl` blocks, with that directory in
+place of `#p"build/export/"`, and compares the printed value (`prin1`,
+standard syntax, pretty-printed) to the lines that follow.  A change to the
+export that changes an answer shown in the guide fails the suite until the
+guide is updated.
+
+**data.html.**  Page kind `:data` (path `*data-page-path*`, files under `*site-data-directory*`, built with
+`site-data-path`; header link
+"Data", the text layout): what is published under `data/`, one section for
+the whole export, the sample, the schema and the patches, each with a line
+on what it is (`*data-texts*`) and, when `write-site` wrote `data/`, a table
+of its files with sizes (the whole export's from its records plus the
+manifest, chapters named by number and title).  `write-site` writes `data/`
+before the pages and keeps the listing in `site-data-files` (NIL without
+`data`; the tables are then left out).
 
 ## Sources and defects
 
@@ -516,7 +665,7 @@ were written.
 `src/html/site.lisp`, `tools/site.lisp`; test
 `tests/html/whole-site.lisp`.  `(write-site document build-report
 directory &key commit data)` writes the site of the model under
-`directory`: it copies `*page-assets*` from `src/html/assets/`, records
+`directory`: it copies `*page-assets*` from `src/html/assets/` and the files of `vendor/fonts/` to `assets/fonts/`, records
 as files of the site the data files the pages link (`*site-data-files*`:
 `data/export/manifest.json`, `data/sample/manifest.json`,
 `data/schema/model.schema.json`, linked by about.html) and the copy of
@@ -534,7 +683,7 @@ site))`.
 `assets/site.css`),
 prints the number of pages, the build report and the site report by
 kind, then every link problem: those alone fail it (exit status 1).
-About 25 s, 853 pages, 11 MB without `data/`.
+About 25 s, 859 pages, 11 MB without `data/`.
 
 The suite (`whole-site-pages`) writes every page of the whole model into
 a temporary directory, without `data/`, after `forget-job-runs`, and
@@ -548,6 +697,52 @@ export report's other reference kinds, `:ambiguous-term` and
 `:missing-sense`, keep their target); every problem of both reports is
 an item of `defects.html`, a build problem rendered unresolved linking
 its place.
+
+## Search
+
+`src/html/search.lisp`, `src/html/assets/search.js`; tests
+`tests/html/search.lisp` and `whole-site-check-search` of
+`tests/html/whole-site.lisp`.
+
+**Data.**  `write-site` writes `search.json` at the site's root (recorded
+as a file of the site, `*search-index-path*`) in compact JSON (the JSON
+writer's `:compact` option): `{"v": 1, "c": [chapter labels], "r":
+[records]}`, a record being `[type, name, tag, chapter, url]`.  `type`:
+0 a name of a dictionary entry (`tag` its kind's label), 1 a glossary
+term, 2 a section (`name` its title, `tag` its number), 3 an index term.
+`chapter` indexes `c` (the number and title of the chapter the node is
+in; -1 for none); `url` is relative to the root, with the node's
+fragment.  `(search-records site)` gives the same as lists, in document
+order, symbols first.  One record per name of an entry (`car` and `cdr`
+of one page are two), no two records of one type share a name (case
+ignored), and an index term is dropped when a record of another type
+bears its name; the rest give the first place the sources index it.
+
+**The palette.**  `search.js` (loaded on every page, deferred) opens a
+modal `dialog` on Ctrl/Cmd+K, on `/` outside a field and on a click of
+`a.search-open` (without script that link goes to the index page).  It
+fetches `search.json` on first use; the root of the site is the parent
+of the directory `search.js` is served from, so a site under a
+subpath works.  Over `file://` the fetch fails and the palette says
+the index needs HTTP.  Ranking: exact name, prefix, prefix of a word (split
+at `-`, space, `,`, `*`), substring; ties by type (symbols, glossary,
+sections, index terms), then shorter, then alphabetical; at most 50
+results, shown under a heading per type; tabs All, Symbols, Glossary,
+Sections, Index; up and down move, Enter opens, Esc closes (the dialog
+traps focus); results are a `listbox` of `option` links named by
+`aria-activedescendant`.  Its styles are the delimited section "Search
+palette" of `site.css`.
+
+**Lookup by URL.**  `<page>?q=NAME` on any page looks NAME up (case
+ignored): when exactly one symbol bears that name the browser is sent
+there (`location.replace`, so Back is not trapped); otherwise the palette
+opens with NAME typed.  An editor can use it: in Emacs,
+`(browse-url (format "%s/?q=%s" site-root (url-hexify-string name)))`
+with `site-root` the site's address, e.g. `https://example.org/spec` .
+
+**Checking the script** is done in a browser, over HTTP (`cd
+build/site && python3 -m http.server`): `map` lists mapcar first of its
+group, Enter opens `entries/mapc.html`, `/?q=mapcar` redirects to it.
 
 ## Deploy
 

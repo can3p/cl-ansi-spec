@@ -70,9 +70,9 @@ writes, and the site report's problems."
     (is string= (format nil "<a class=\"index-anchor\" id=\"idx-car\"></a>~
                              <a class=\"index-anchor\" id=\"idx-car~~2\"></a>")
         (remove #\Newline out)))
-  (is string= "<span class=\"issue-marker issue-start\" data-issue=\"X:Y\" title=\"X:Y\">◂</span>"
+  (is string= "<span class=\"issue-marker issue-start\" data-issue=\"X:Y\" title=\"The text marked as issue X:Y starts here\">issue X:Y</span>"
       (values (inlines-test-render (inlines-node :issue-start :name "X:Y"))))
-  (is string= "<span class=\"issue-marker issue-end\" data-issue=\"X:Y\" title=\"X:Y\">▸</span>"
+  (is string= "<span class=\"issue-marker issue-end\" data-issue=\"X:Y\" title=\"The text marked as issue X:Y ends here\">▸</span>"
       (values (inlines-test-render (inlines-node :issue-end :name "X:Y")))))
 
 (define-test inlines-references

@@ -30,7 +30,7 @@
 (defun sources-label (key)
   "The label of KEY in *SOURCES-LABELS*."
   (or (cdr (assoc key *sources-labels*))
-      (error "No sources label for ~S." key)))
+      (site-fail "No sources label for ~S." key)))
 
 (defparameter *sources-introduction*
   (list "The text of the standard is the draft dpANS3 in TeX, taken
@@ -41,7 +41,7 @@ sources and is applied in order.")
 
 (defun sources-patch-path (name)
   "The site path of the copy of the patch file NAME."
-  (format nil "data/patches/~A" name))
+  (site-data-path "patches" name))
 
 (defun sources-patch-number (name)
   "The number of the patch file NAME: its first four characters (names

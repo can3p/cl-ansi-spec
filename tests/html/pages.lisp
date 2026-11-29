@@ -112,7 +112,8 @@ index entries) and an entry; a glossary chapter of two groups."
                 "sections/_53cope.html" "entries/car.html" "chapters/_43hap_47lossary.html"
                 "sections/_47lossary.html" "glossary/c.html" "glossary/a.html"
                 "glossary/index.html" "index/index.html" "index/c.html" "index/other.html"
-                "about.html" "sources.html" "defects.html")
+                "guide/overview.html" "guide/lisp.html" "guide/json.html" "guide/consuming.html"
+                "guide/model-reference.html" "data.html" "about.html" "sources.html" "defects.html")
         (mapcar #'html:page-path (html:page-map-pages map)))
     (is eq :defects (html:page-kind (car (last (html:page-map-pages map)))))
     (is eq document (html:page-node (html:find-page map :document)))
