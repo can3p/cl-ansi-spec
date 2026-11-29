@@ -54,6 +54,8 @@
    #:*page-assets* #:page-title #:with-page-shell #:write-page #:page-file
    ;; Structure and entries (structure.lisp, entries.lisp)
    #:*entry-arrow* #:*entry-no-return-mark*
+   ;; Highlighting of Lisp code (highlight.lisp)
+   #:lisp-tokens #:highlight-lisp-string #:highlight-code-line
    ;; Math as MathML (math.lisp)
    #:math-write-formula
    ;; sources.html and defects.html (sources.lisp, defects.lisp)
