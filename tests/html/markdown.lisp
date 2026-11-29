@@ -67,19 +67,24 @@ b</p>" (format nil "<!-- hidden~%-->~%~%a~%b"))
 
 (define-test markdown-code
   :parent markdown
-  (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp\">(a &lt; b)
+  (let ((html:*markdown-code-renderer* 'html::markdown-plain-code))
+    (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp\">(a &lt; b)
   c</code></pre>"
-                    (format nil "```lisp~%(a < b)~%  c~%```"))
-  (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp-repl\"><span class=\"repl-prompt\">CL-USER&gt;</span> (f 1)
-2</code></pre>"
-                    (format nil "```lisp-repl~%CL-USER> (f 1)~%2~%```"))
+                      (format nil "```lisp~%(a < b)~%  c~%```"))
+    (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp-repl\"><span class=\"repl-prompt\">CL-USER&gt;</span> (f 1)
+<span class=\"tok-result\">2</span></code></pre>"
+                      (format nil "```lisp-repl~%CL-USER> (f 1)~%2~%```")))
+  ;; By default Lisp goes through the highlighter, other languages do not.
+  (true (search "<span class=\"tok-paren\">(</span>"
+                (markdown-test-html (format nil "```lisp~%(a b)~%```"))))
+  (false (search "tok-" (markdown-test-html (format nil "```sh~%(a b)~%```"))))
   ;; The renderer is the seam of the highlighter.
   (let ((html:*markdown-code-renderer*
           (lambda (emitter text info)
             (html:emit-element emitter :b '() (format nil "~A:~A" info text)))))
     (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp\"><b>lisp:x</b></code></pre>"
                       (format nil "```lisp~%x~%```"))
-    (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp-repl\"><span class=\"repl-prompt\">CL-USER&gt;</span> <b>lisp:(f)</b>ok</code></pre>"
+    (markdown-test-is "<pre class=\"code-block\"><code class=\"language-lisp-repl\"><span class=\"repl-prompt\">CL-USER&gt;</span> <b>lisp:(f)</b><span class=\"tok-result\">ok</span></code></pre>"
                       (format nil "```lisp-repl~%CL-USER> (f)~%ok~%```"))))
 
 (define-test markdown-errors
