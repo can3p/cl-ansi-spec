@@ -150,10 +150,12 @@ Lisp draft standard (dpANS3)."
                              (:file "index")
                              (:file "sources")
                              (:file "defects")
+                             (:file "search")
                              (:file "site")
                              (:module "assets"
                               :components ((:static-file "site.css")
-                                           (:static-file "filter.js"))))))
+                                           (:static-file "filter.js")
+                                           (:static-file "search.js"))))))
   :in-order-to ((test-op (test-op "cl-ansi-spec/tests"))))
 
 (defsystem "cl-ansi-spec/tests"
@@ -246,6 +248,7 @@ Lisp draft standard (dpANS3)."
                              (:file "index")
                              (:file "sources")
                              (:file "defects")
+                             (:file "search")
                              (:file "site-names")
                              (:file "whole-site")
                              (:static-file "unrendered-structure.sexp")

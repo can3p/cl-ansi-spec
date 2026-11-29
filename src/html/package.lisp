@@ -10,6 +10,7 @@
   (:use #:cl)
   (:local-nicknames (#:model #:cl-ansi-spec/model)
                     (#:exports #:cl-ansi-spec/export)
+                    (#:json #:cl-ansi-spec/json)
                     (#:patch #:cl-ansi-spec/patch))
   (:import-from #:cl-ansi-spec/model
                 #:*registry* #:*areas* #:node #:node-kind #:node-span #:node-field-value
@@ -65,5 +66,7 @@
    #:defects-group-items #:defects-groups #:defects-group-id
    ;; The index pages (index.lisp)
    #:*index-texts* #:index-terms
+   ;; Symbol search (search.lisp)
+   #:*search-index-path* #:search-records #:search-index #:write-search-index
    ;; The whole site (site.lisp)
    #:*site-data-files* #:write-site))

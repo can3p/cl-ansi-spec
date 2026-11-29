@@ -90,6 +90,7 @@ when unknown.  Return the SITE, whose records the caller checks
       (record-file records path))
     (dolist (name (site-patch-names))
       (record-file records (sources-patch-path name)))
+    (write-search-index site directory)
     (site-write-pages site directory)
     (when data
       (site-write-data site directory))

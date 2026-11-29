@@ -33,9 +33,13 @@
                     (write-char char stream)))))
   (write-char #\" stream))
 
+(defvar *compact* nil
+  "True while WRITE-JSON writes compactly: no whitespace between tokens.")
+
 (defun write-indent (depth stream)
-  (write-char #\Newline stream)
-  (loop repeat (* 2 depth) do (write-char #\Space stream)))
+  (unless *compact*
+    (write-char #\Newline stream)
+    (loop repeat (* 2 depth) do (write-char #\Space stream))))
 
 (defun write-value (value stream depth)
   (when (> depth *maximum-depth*)
@@ -56,7 +60,7 @@
                        do (unless first (write-char #\, stream))
                           (write-indent (1+ depth) stream)
                           (write-json-string key stream)
-                          (write-string ": " stream)
+                          (write-string (if *compact* ":" ": ") stream)
                           (write-value member stream (1+ depth)))
                  (write-indent depth stream)
                  (write-char #\} stream)))))
@@ -74,9 +78,12 @@
                (write-char #\] stream))))
         (t (error 'json-write-error :value value))))
 
-(defun write-json (value stream)
-  "Write VALUE to the character STREAM as JSON, ending with a newline."
-  (write-value value stream 0)
+(defun write-json (value stream &key compact)
+  "Write VALUE to the character STREAM as JSON, ending with a newline.
+With COMPACT, write no whitespace between tokens (for files read by
+machines only)."
+  (let ((*compact* compact))
+    (write-value value stream 0))
   (write-char #\Newline stream)
   value)
 
@@ -84,8 +91,9 @@
   "WRITE-JSON to a fresh string and return it."
   (with-output-to-string (out) (write-json value out)))
 
-(defun write-json-file (value pathname)
-  "Write VALUE to PATHNAME as UTF-8, replacing the file; LF endings."
+(defun write-json-file (value pathname &key compact)
+  "Write VALUE to PATHNAME as UTF-8, replacing the file; LF endings.
+COMPACT as for WRITE-JSON."
   (with-open-file (stream pathname :direction :output :if-exists :supersede
                                    :external-format :utf-8)
-    (write-json value stream)))
+    (write-json value stream :compact compact)))

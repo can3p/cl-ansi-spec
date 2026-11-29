@@ -27,7 +27,8 @@ pages note their problems in, and the link RECORDS every page shares."
   (records nil :read-only t))
 
 (defparameter *page-assets*
-  '("assets/site.css" "assets/theme.js" "assets/filter.js" "assets/sidebar.js")
+  '("assets/site.css" "assets/theme.js" "assets/filter.js" "assets/sidebar.js"
+    "assets/search.js")
   "The site paths of the stylesheet and the scripts every page links,
 copied from src/html/assets/ in this order: the stylesheet first, then
 the scripts, each deferred unless it is one of *PAGE-BLOCKING-SCRIPTS*.
