@@ -602,6 +602,52 @@ export report's other reference kinds, `:ambiguous-term` and
 an item of `defects.html`, a build problem rendered unresolved linking
 its place.
 
+## Search
+
+`src/html/search.lisp`, `src/html/assets/search.js`; tests
+`tests/html/search.lisp` and `whole-site-check-search` of
+`tests/html/whole-site.lisp`.
+
+**Data.**  `write-site` writes `search.json` at the site's root (recorded
+as a file of the site, `*search-index-path*`) in compact JSON (the JSON
+writer's `:compact` option): `{"v": 1, "c": [chapter labels], "r":
+[records]}`, a record being `[type, name, tag, chapter, url]`.  `type`:
+0 a name of a dictionary entry (`tag` its kind's label), 1 a glossary
+term, 2 a section (`name` its title, `tag` its number), 3 an index term.
+`chapter` indexes `c` (the number and title of the chapter the node is
+in; -1 for none); `url` is relative to the root, with the node's
+fragment.  `(search-records site)` gives the same as lists, in document
+order, symbols first.  One record per name of an entry (`car` and `cdr`
+of one page are two), no two records of one type share a name (case
+ignored), and an index term is dropped when a record of another type
+bears its name; the rest give the first place the sources index it.
+
+**The palette.**  `search.js` (loaded on every page, deferred) opens a
+modal `dialog` on Ctrl/Cmd+K, on `/` outside a field and on a click of
+`a.search-open` (without script that link goes to the index page).  It
+fetches `search.json` on first use; the root of the site is the parent
+of the directory `search.js` is served from, so a site under a
+subpath works.  Over `file://` the fetch fails and the palette says
+the index needs HTTP.  Ranking: exact name, prefix, prefix of a word (split
+at `-`, space, `,`, `*`), substring; ties by type (symbols, glossary,
+sections, index terms), then shorter, then alphabetical; at most 50
+results, shown under a heading per type; tabs All, Symbols, Glossary,
+Sections, Index; up and down move, Enter opens, Esc closes (the dialog
+traps focus); results are a `listbox` of `option` links named by
+`aria-activedescendant`.  Its styles are the delimited section "Search
+palette" of `site.css`.
+
+**Lookup by URL.**  `<page>?q=NAME` on any page looks NAME up (case
+ignored): when exactly one symbol bears that name the browser is sent
+there (`location.replace`, so Back is not trapped); otherwise the palette
+opens with NAME typed.  An editor can use it: in Emacs,
+`(browse-url (format "%s/?q=%s" site-root (url-hexify-string name)))`
+with `site-root` the site's address, e.g. `https://example.org/spec` .
+
+**Checking the script** is done in a browser, over HTTP (`cd
+build/site && python3 -m http.server`): `map` lists mapcar first of its
+group, Enter opens `entries/mapc.html`, `/?q=mapcar` redirects to it.
+
 ## Deploy
 
 `.github/workflows/pages.yml` builds the site on push to `main`, on pull
