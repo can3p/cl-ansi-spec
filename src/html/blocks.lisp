@@ -21,12 +21,14 @@ terms, \\editornote and \\reviewer).")
 
 (define-renderer :code-block (node emitter)
   ;; The lines exactly: one newline between two, a blank line kept as an
-  ;; empty line.
+  ;; empty line.  Highlighted as Lisp (highlight.lisp); the state of an
+  ;; open string or comment flows from line to line.
   (with-element (emitter :pre :class "code-block")
     (with-element (emitter :code)
-      (loop for (line . more) on (node-field-value node :lines)
-            do (render line emitter)
-               (when more (emit-text emitter (string #\Newline)))))))
+      (let ((state nil))
+        (loop for (line . more) on (node-field-value node :lines)
+              do (setf state (highlight-code-line line emitter state))
+                 (when more (emit-text emitter (string #\Newline))))))))
 
 ;;; Lists
 

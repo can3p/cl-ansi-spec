@@ -349,6 +349,25 @@ kind of the three areas; markup by meaning, no inline style.
   the lines exactly as the model holds them, joined by one newline, a
   blank line kept, nothing added after the last (the emitter writes no
   line break inside a `pre`).
+- **Highlighting** (`src/html/highlight.lisp`).  Every code block is
+  tokenized as Lisp at build time, no JavaScript; code blocks carry no
+  language marker, so the tokenizer is total (never an error, the token
+  texts always concatenate to the text) and non-Lisp text merely gets
+  fewer spans.  `(lisp-tokens string &optional state)` gives the tokens
+  `(kind . text)` and the state at the end (NIL, `:string`, or the depth
+  of an open `#| |#`).  Spans: `tok-paren` (a run of parentheses),
+  `tok-string` (strings and `#\x` characters), `tok-comment` (`;` and
+  `#| |#`), `tok-keyword` (`:test`, `&rest`), `tok-number`, `tok-quote`
+  (`'` `` ` `` `,` `,@` `#'`); a symbol is plain text, or, when its
+  lower-cased name is a name of a dictionary entry, `<a class="tok-std">`
+  to that entry (`href-to`, so link-checked like any other).  The state
+  flows from line to line (a multi-line string or comment), and across an
+  inline node, which is rendered as always and breaks the token it
+  stands in.  After an evaluates-to arrow (`:evaluates-to`,
+  `:may-evaluate-to`, `:does-not-evaluate-to`) the rest of the line is
+  rendered untokenized in a `span.tok-result`.
+  `(highlight-lisp-string string emitter)` writes a plain string (a
+  fenced Markdown block) the same way inside the caller's `pre`/`code`.
 - **Item list** `<ul class="item-list">`; an item is `<li class="item">`
   with its label in `span.item-label` (absent when the item has none)
   and its blocks in `div.item-body`.  A `ul` admits only `li`, so what
