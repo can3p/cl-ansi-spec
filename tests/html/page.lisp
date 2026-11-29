@@ -86,7 +86,8 @@ the pages write is sound."
   (let ((map (html:site-page-map (shell-test-site))))
     (is equal '("ANSI Common Lisp draft standard (dpANS3)" "Credits" "1 Introduction"
                 "1.1 Scope" "car, cdr" "26 Glossary" "26.1 Glossary" "Glossary: C"
-                "Glossary: A" "Glossary" "Index" "Index: C" "Index: Other" "About"
+                "Glossary: A" "Glossary" "Index" "Index: C" "Index: Other" "What this site is" "Use it from Common Lisp"
+                "The JSON export" "Consuming the exports" "Model reference" "Data" "About"
                 "Sources" "Defects")
         (mapcar #'html:page-title (html:page-map-pages map)))))
 

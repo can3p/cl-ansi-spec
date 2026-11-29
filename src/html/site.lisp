@@ -57,20 +57,37 @@ assets/fonts/ under the site's DIRECTORY."
   "The file names of the patches in force, in order."
   (mapcar #'patch:patch-name (patch:patch-set-patches (patch:current-patch-set))))
 
+(defun site-file-row (directory path)
+  "(PATH . SIZE) for the file PATH of the site under DIRECTORY."
+  (cons path (with-open-file (stream (merge-pathnames path directory)
+                                     :element-type '(unsigned-byte 8))
+               (file-length stream))))
+
 (defun site-write-data (site directory)
   "Write data/ of SITE under DIRECTORY: the whole export, the sample
-export, the JSON Schema and a verbatim copy of every patch file."
+export, the JSON Schema and a verbatim copy of every patch file.  Return
+what was written, for data.html: a plist of :EXPORT, :SAMPLE and :PATCHES
+(each a list of (SITE-PATH . SIZE)) and :SCHEMA (one such list)."
   (let ((data (merge-pathnames "data/" directory))
         (document (site-document site)))
-    (exports:write-whole-export document (site-build-report site)
-                                (merge-pathnames "export/" data)
-                                :commit (or (site-commit site) "unknown"))
-    (exports:write-sample-export document (merge-pathnames "sample/" data)
-                                 :commit (or (site-commit site) "unknown"))
-    (site-copy (exports:schema-pathname) directory "data/schema/model.schema.json")
-    (dolist (name (site-patch-names))
-      (site-copy (merge-pathnames name (patch:patch-directory)) directory
-                 (sources-patch-path name)))))
+    (flet ((rows (prefix records)
+             (mapcar (lambda (path) (site-file-row directory (format nil "data/~A/~A" prefix path)))
+                     (cons "manifest.json" (mapcar #'car records)))))
+      (let ((export (rows "export"
+                          (exports:write-whole-export document (site-build-report site)
+                                                      (merge-pathnames "export/" data)
+                                                      :commit (or (site-commit site) "unknown"))))
+            (sample (rows "sample"
+                          (exports:write-sample-export document (merge-pathnames "sample/" data)
+                                                       :commit (or (site-commit site) "unknown")))))
+        (site-copy (exports:schema-pathname) directory "data/schema/model.schema.json")
+        (dolist (name (site-patch-names))
+          (site-copy (merge-pathnames name (patch:patch-directory)) directory
+                     (sources-patch-path name)))
+        (list :export export :sample sample
+              :schema (list (site-file-row directory "data/schema/model.schema.json"))
+              :patches (mapcar (lambda (name) (site-file-row directory (sources-patch-path name)))
+                               (site-patch-names)))))))
 
 (defun write-site (document build-report directory &key (commit (site-head-commit)) (data t))
   "Write the site of DOCUMENT, the model's :DOCUMENT node built with the
@@ -91,7 +108,10 @@ when unknown.  Return the SITE, whose records the caller checks
     (dolist (name (site-patch-names))
       (record-file records (sources-patch-path name)))
     (write-search-index site directory)
-    (site-write-pages site directory)
+    ;; data/ first: data.html lists what was written.
     (when data
-      (site-write-data site directory))
+      (setf (site-data-files site) (site-write-data site directory))
+      (loop for (nil rows) on (site-data-files site) by #'cddr
+            do (dolist (row rows) (record-file records (car row)))))
+    (site-write-pages site directory)
     site))

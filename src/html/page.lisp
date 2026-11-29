@@ -18,13 +18,16 @@
   "One build of the site: the DOCUMENT (the model's :DOCUMENT node), the
 model's BUILD-REPORT, the COMMIT the site is built from (a string, or
 NIL when unknown), the PAGE-MAP of the document, the SITE-REPORT the
-pages note their problems in, and the link RECORDS every page shares."
+pages note their problems in, and the link RECORDS every page shares.
+DATA-FILES is what WRITE-SITE wrote under data/, for data.html (NIL when
+it wrote none)."
   (document nil :read-only t)
   (build-report nil :read-only t)
   (commit nil :read-only t)
   (page-map nil :read-only t)
   (site-report nil :read-only t)
-  (records nil :read-only t))
+  (records nil :read-only t)
+  (data-files nil))
 
 (defparameter *page-assets*
   '("assets/site.css" "assets/theme.js" "assets/filter.js" "assets/sidebar.js"
@@ -61,6 +64,8 @@ to assets/fonts/ (vendor/PROVENANCE.md).")
         (:index-group (format nil "~A: ~A" (navigation-label :index)
                               (or (page-label page) (navigation-label :index-other))))
         (:about (navigation-label :about))
+        (:guide (getf (guide-entry (page-label page)) :title))
+        (:data (navigation-label :data))
         (:sources (navigation-label :sources))
         (:defects (navigation-label :defects))))))
 
@@ -69,7 +74,9 @@ to assets/fonts/ (vendor/PROVENANCE.md).")
 (defparameter *page-navigation*
   '((:standard :document :document :chapter :section :dictionary-entry)
     (:glossary :glossary-index :glossary-index :glossary-group)
-    (:index :index-index :index-index :index-group))
+    (:index :index-index :index-index :index-group)
+    (:guides :guide :guide)
+    (:data :data))
   "The header's navigation, in order: each entry is the label's key, the
 kind of the page it links, then the kinds of the pages that belong to it
 (the link is marked as the current section on those pages, as the
@@ -78,7 +85,8 @@ more entry, and a label in *NAVIGATION-LABELS*.")
 
 (defparameter *page-layouts*
   '((:document . :home)
-    (:chapter . :doc) (:section . :doc) (:dictionary-entry . :doc))
+    (:chapter . :doc) (:section . :doc) (:dictionary-entry . :doc)
+    (:guide . :doc))
   "The layout of each page kind, a class of the body, \"layout-home\",
 \"layout-doc\" (a chapter sidebar, the page, a rail: WITH-DOC-LAYOUT,
 which the page kind's writer calls) or, for a kind not listed,
