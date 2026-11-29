@@ -80,6 +80,21 @@ whole-milestone critic checks them.
 
 `main` stays usable after every step.
 
+## Sub-agents
+
+A coordinator that hands work to sub-agents (one per wave step, or one
+milestone split into tasks):
+
+- A sub-agent in its own worktree may start from an old commit: its brief
+  says first to reset to the coordinator's branch by name.
+- Sub-agents that run `make test` at once share fixed temporary
+  directories; a failure in one while another runs is re-run alone before
+  it is chased.
+- A sub-agent may stop before its last step (commit, push, a final test
+  run).  The coordinator reads the state it left (`git status`, the test
+  log), finishes the run itself and only then commits; a report saying
+  "fixed" is not a passing run.
+
 ## Parallel waves
 
 A milestone's steps are grouped into **waves**: the steps of one wave
