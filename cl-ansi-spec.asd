@@ -149,6 +149,8 @@ Lisp draft standard (dpANS3)."
                              (:file "index")
                              (:file "sources")
                              (:file "defects")
+                             (:file "markdown")
+                             (:file "docs")
                              (:file "site")
                              (:module "assets"
                               :components ((:static-file "site.css")
@@ -224,6 +226,7 @@ Lisp draft standard (dpANS3)."
                              (:file "reference")
                              (:file "validate")
                              (:file "writers")
+                             (:file "lisp-guide")
                              (:file "whole-spec")
                              (:file "sample")))
                (:module "html"
@@ -244,6 +247,7 @@ Lisp draft standard (dpANS3)."
                              (:file "index")
                              (:file "sources")
                              (:file "defects")
+                             (:file "markdown")
                              (:file "site-names")
                              (:file "whole-site")
                              (:static-file "unrendered-structure.sexp")

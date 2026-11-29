@@ -50,7 +50,7 @@
    #:*about-text*
    ;; The site and the page shell (page.lisp)
    #:site #:make-site #:site-document #:site-build-report #:site-page-map
-   #:site-site-report #:site-records #:site-commit
+   #:site-site-report #:site-records #:site-commit #:site-data-files
    #:*page-assets* #:*page-blocking-scripts* #:*page-navigation* #:*page-layouts*
    #:page-layout #:with-doc-layout #:page-title #:with-page-shell #:write-page #:page-file
    ;; Structure and entries (structure.lisp, entries.lisp)
@@ -63,5 +63,12 @@
    #:defects-group-items #:defects-groups #:defects-group-id
    ;; The index pages (index.lisp)
    #:*index-texts* #:index-terms
+   ;; Documentation pages (markdown.lisp, docs.lisp)
+   #:markdown-error #:markdown-error-file #:markdown-error-line #:markdown-error-detail
+   #:markdown-document #:markdown-document-blocks #:markdown-document-headings
+   #:read-markdown #:read-markdown-file #:markdown-code-blocks #:markdown-emit
+   #:markdown-emit-blocks #:markdown-inline-text #:docs-resolve-href
+   #:*markdown-code-renderer* #:*markdown-link-resolver*
+   #:*guide-pages* #:guide-entry #:*data-page-path* #:*data-texts*
    ;; The whole site (site.lisp)
    #:*site-data-files* #:write-site))

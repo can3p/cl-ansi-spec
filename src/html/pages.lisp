@@ -127,6 +127,29 @@ numbered suffix all the same.")
   "The site name of the index page of the entries that do not begin with
 a letter.")
 
+(defparameter *guide-pages*
+  '((:overview :path "guide/overview.html" :source "docs/guide/overview.md"
+               :title "What this site is" :group :guides)
+    (:lisp :path "guide/lisp.html" :source "docs/guide/lisp.md"
+           :title "Use it from Common Lisp" :group :guides)
+    (:json :path "guide/json.html" :source "docs/guide/json.md"
+           :title "The JSON export" :group :guides)
+    (:consuming :path "guide/consuming.html" :source "docs/consuming.md"
+                :title "Consuming the exports" :group :reference)
+    (:model-reference :path "guide/model-reference.html" :source "docs/model-reference.md"
+                      :title "Model reference" :group :reference :rail-depth 2))
+  "The documentation pages, in order: each is (KEY . PLIST) with the page's
+:PATH, the repository file it renders (:SOURCE), its :TITLE (the file's
+first heading), its sidebar :GROUP (:GUIDES or :REFERENCE) and, when its
+rail lists no h3, a :RAIL-DEPTH.  The page's label is its key.")
+
+(defun guide-entry (key)
+  "The plist of the documentation page KEY of *GUIDE-PAGES*."
+  (or (cdr (assoc key *guide-pages*)) (error "No documentation page ~S." key)))
+
+(defparameter *data-page-path* "data.html"
+  "The path of the page that lists the downloadable data.")
+
 (defun pages-add-page (map page)
   "Add PAGE to MAP.  Two pages at one path is a fault of the page map."
   (when (gethash (page-path page) (page-map-by-path map))
@@ -277,6 +300,9 @@ written last."
                                  (reverse (page-map-pages map)))))
       (pages-add-page map (make-page "glossary/index.html" :glossary-index :items groups)))
     (pages-add-index map index-entries)
+    (loop for (key . plist) in *guide-pages*
+          do (pages-add-page map (make-page (getf plist :path) :guide :label key)))
+    (pages-add-page map (make-page *data-page-path* :data))
     (pages-add-page map (make-page "about.html" :about))
     (pages-add-page map (make-page "sources.html" :sources))
     (pages-add-page map (make-page "defects.html" :defects))

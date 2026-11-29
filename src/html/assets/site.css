@@ -856,3 +856,20 @@ pre.code-block .arrow { color: var(--faint); }
   .site-header, .sidebar, .rail, .index-filter, .site-footer, .siblings, .breadcrumbs { display: none; }
   body { background: #fff; color: #000; }
 }
+
+/* Documentation pages (guides, data.html) */
+
+.doc h2 { margin-top: 2.25rem; }
+.doc h2, .doc h3 { scroll-margin-top: 5rem; }
+.doc li > p { margin-bottom: 0.5em; }
+.doc table { margin-top: 0.5rem; }
+.doc .align-right, .data-files .size { text-align: right; }
+.doc .align-center { text-align: center; }
+.doc pre.code-block { font-size: 0.8125rem; }
+.repl-prompt { color: var(--faint); user-select: none; }
+.rail li.rail-sub { margin-left: 0.75rem; font-size: 0.9em; }
+.data-files { margin-top: 0.5rem; }
+.data-files .size { white-space: nowrap; }
+.data-files td:first-child { font-family: var(--font-code); font-size: 0.85em; }
+.data-section { margin-top: 2.25rem; }
+.data-note { color: var(--muted); font-style: italic; }

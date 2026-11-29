@@ -161,6 +161,8 @@ S-expression forms.  The first value is the number of nodes checked."
              (multiple-value-bind (nodes violations) (export-check-files directory records schema)
                (true (plusp nodes))
                (is equal '() violations "the export breaks the schema"))
+             ;; The Lisp guide's examples give the results the guide shows.
+             (check-lisp-guide directory)
              ;; The report is pinned.
              (let ((report (cl-ansi-spec/json:parse-json-file
                             (merge-pathnames "report.json" directory))))

@@ -290,13 +290,14 @@ TARGETS or an existing path under ROOT."
 
 (defun checked-doc-files (&optional (root (repository-root)))
   "Return the docs the reference check reads as (file . kind): AGENTS.md,
-PLAN.md, docs/*.md, docs/plan/*.md and .claude/skills/*/SKILL.md.
+PLAN.md, docs/*.md, docs/guide/*.md, docs/plan/*.md and .claude/skills/*/SKILL.md.
 docs/history/ is not read: it describes the past."
   (flet ((files (pattern kind)
            (mapcar (lambda (file) (cons file kind)) (glob pattern root))))
     (append (files "AGENTS.md" :doc)
             (files "PLAN.md" :index)
             (files "docs/*.md" :doc)
+            (files "docs/guide/*.md" :doc)
             (files "docs/plan/*.md" :plan)
             (files ".claude/skills/*/SKILL.md" :doc))))
 

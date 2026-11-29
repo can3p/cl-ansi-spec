@@ -20,6 +20,7 @@ for it.  Package `cl-ansi-spec/html` (`src/html/`, tests `tests/html/`).
 | `src/html/math.lisp` | math as MathML | [Math](#math) |
 | `src/html/index.lisp`, `src/html/assets/` | the index pages, the stylesheet and the script | [Index and style](#index-and-style) |
 | `src/html/sources.lisp`, `src/html/defects.lisp` | sources.html, defects.html | [Sources and defects](#sources-and-defects) |
+| `src/html/markdown.lisp`, `src/html/docs.lisp` | the Markdown reader, the documentation pages, data.html | [Documentation pages](#documentation-pages) |
 | `src/html/site.lisp`, `tools/site.lisp` | `write-site`, `make site` | [The whole site](#the-whole-site) |
 
 ## Rules
@@ -117,14 +118,15 @@ and the pages of no node: `glossary/index.html` (its items the group
 pages), `index/index.html` (its items the index group pages), one
 `index/<letter>.html` per letter some index entry's text begins with
 (case ignored) and `index/other.html` for the rest (the items of each:
-its `:index-entry` nodes, in document order), `about.html`,
+its `:index-entry` nodes, in document order), the documentation pages
+(`guide/*.html`) and `data.html` ([Documentation pages](#documentation-pages)), `about.html`,
 `sources.html`, `defects.html`.  `page-map-pages` gives them in the
 order they are written: the node pages in document order, then the
 glossary's and the index's pages, about, sources, and defects last.
 
 A `page` has a `page-path`, a `page-kind` (the node's kind, or
-`:glossary-index`, `:index-index`, `:index-group`, `:about`, `:sources`,
-`:defects`), a `page-node`, a `page-label` (an index group's letter, NIL
+`:glossary-index`, `:index-index`, `:index-group`, `:guide`, `:data`,
+`:about`, `:sources`, `:defects`), a `page-node`, a `page-label` (an index group's letter, NIL
 for the rest), `page-items` and `page-map`.  `(find-page map kind)`
 gives the first page of a kind, `(page-at map path)` the page at a
 path, `(page-of node map)` the page any node is rendered on (its own, or
@@ -534,6 +536,71 @@ written `hidden`, so the site works without JavaScript) and hides each
 `li.index-term` whose `data-term` does not begin with the typed prefix,
 case ignored (a term is matched from its first character, punctuation included); an empty result shows the form's `data-empty` text.
 
+## Documentation pages
+
+(`src/html/markdown.lisp`, `src/html/docs.lisp`; tests
+`tests/html/markdown.lisp`, `tests/export/lisp-guide.lisp`.)  The
+user-facing documents of the repository are pages of the site, in the
+`:doc` layout.  `*guide-pages*` (`pages.lisp`) is the one registry: each
+document's key (the page's label), `:path` (`guide/<name>.html`),
+`:source` (the repository file), `:title` (its first heading; a test
+checks it), `:group` (`:guides` or `:reference`, the sidebar's two
+headings) and optionally `:rail-depth`.  Today: `docs/guide/overview.md`,
+`docs/guide/lisp.md`, `docs/guide/json.md`, `docs/consuming.md` and the
+generated `docs/model-reference.md`.  Page kind `:guide`: the sidebar lists
+the registry by group, the page is the document, the rail lists its
+headings of level 2 and 3.  The header's "Guides" link is the first
+document's page.  A new document is one line of the registry.
+
+**Links.**  A relative link of a document to another registered document
+is a link between their pages (a fragment is kept); any other relative path
+is the file's page on GitHub at the build's commit
+(`*project-repository*`, `main` when it is unknown) by `docs-resolve-href`;
+a link that leaves the repository is an error.  Paths in backticks are not
+links.  A document names only paths that exist (`docs/process.md`, "Docs
+name what exists"; the check reads `docs/guide/*.md` too).
+
+**The Markdown subset.**  `read-markdown` reads: ATX headings (each gets an
+id, the heading's words as a slug, `-2` for a repeat), paragraphs (a line
+ending in two spaces is a `<br>`), bullet and numbered lists, nested, with
+lazy continuation lines (tight lists write no `p`), blockquotes, fenced
+code blocks with an info string, pipe tables with alignment, comments
+`<!-- -->` (dropped, as in the generated reference's first line); inline code
+(with several backticks), `**bold**`, `*em*`, `_em_`, `[text](url)` and
+backslash escapes.  A backtick without a partner is text.  Anything else
+is a `markdown-error` naming the file and the line, so the documents stay
+in the subset: raw HTML (the tags of `*md-html-tags*`, comments of inline
+text, autolinks; other `<word>` is text), images, reference links and
+their definitions, thematic breaks, setext headings, indented code.
+`markdown-emit` writes the AST through the emitter.
+
+**Code blocks.**  A fenced block is `pre.code-block > code.language-<info>`.
+The text is written by the function `*markdown-code-renderer*` holds, of
+(emitter text language), plain escaped text by default: the highlighter
+plugs in there.  In a `lisp-repl` block a line that starts with the prompt
+`CL-USER> ` gets the prompt in `span.repl-prompt` and the rest of the line
+goes to the renderer as `lisp`; the other lines are results, plain.
+
+**The guide's examples are tested.**  `check-lisp-guide`
+(`tests/export/lisp-guide.lisp`), called by the whole-spec export test with
+the directory of the export it has written (so no second whole build),
+evaluates the `lisp` blocks of `docs/guide/lisp.md` in a fresh package
+(blocks whose info string has `excerpt`, and `sh`, `text`, are skipped),
+then each `CL-USER>` line of its `lisp-repl` blocks, with that directory in
+place of `#p"build/export/"`, and compares the printed value (`prin1`,
+standard syntax, pretty-printed) to the lines that follow.  A change to the
+export that changes an answer shown in the guide fails the suite until the
+guide is updated.
+
+**data.html.**  Page kind `:data` (path `*data-page-path*`, header link
+"Data", the text layout): what is published under `data/`, one section for
+the whole export, the sample, the schema and the patches, each with a line
+on what it is (`*data-texts*`) and, when `write-site` wrote `data/`, a table
+of its files with sizes (the whole export's from its records plus the
+manifest, chapters named by number and title).  `write-site` writes `data/`
+before the pages and keeps the listing in `site-data-files` (NIL without
+`data`; the tables are then left out).
+
 ## Sources and defects
 
 (`src/html/sources.lisp`, `src/html/defects.lisp`; tests
@@ -587,7 +654,7 @@ site))`.
 `assets/site.css`),
 prints the number of pages, the build report and the site report by
 kind, then every link problem: those alone fail it (exit status 1).
-About 25 s, 853 pages, 11 MB without `data/`.
+About 25 s, 859 pages, 11 MB without `data/`.
 
 The suite (`whole-site-pages`) writes every page of the whole model into
 a temporary directory, without `data/`, after `forget-job-runs`, and
